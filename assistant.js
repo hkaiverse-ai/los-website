@@ -6,6 +6,7 @@
    leanovaopexsolutions.com to the allowed domains.
    ------------------------------------------------------------------ */
 (function () {
+  if (document.getElementById('la-assistant')) return;
   var ELEVENLABS_AGENT_ID = window.LEANOVA_ELEVENLABS_AGENT_ID || 'agent_2101m7hfh7t6e97r6zyc4t2p9x8v';
 
   var PHONE = '+91 94918 87419', TEL = '+919491887419';
@@ -44,6 +45,9 @@
      of the patterns it contains, and the highest score wins; ties go to the
      earlier entry, so more specific entries sit above broader ones. Answers say
      only what this website already says. */
+  var diagnosticSummary = 'Our paid Order-to-Delivery Diagnostic follows one product family at one site. You receive an evidence-backed process map showing handoffs and waits, a verifiable baseline for lead time, shortage response and delays, and a replay of one shortage with a recommendation on what to change first.';
+  var privateQuote = 'Pricing is private and depends on scope. We discuss scope on a short discovery call and follow up with timing and a written quote before any work begins.';
+  var discoveryAnswer = 'Open Contact and choose Discuss your project, or email ' + EMAIL + '. Include the affected site and one example of where an order got stuck. The team will follow up to arrange a time.';
   var FAQ = [
     { p: ['price of (a |the )?website', 'website (cost|price)', 'how much', 'price', 'pricing', 'cost', 'quote', 'quotation', 'charge', 'fees?', 'budget', 'rate card'],
       a: 'It depends on scope. After a short conversation we send a written scope and quote before any work begins, with no obligation.', l: [['contact.html#project', 'Discuss your project']] },
@@ -107,6 +111,18 @@
   var FAQ_RX = FAQ.map(function (f) { return f.p.map(function (x) { return new RegExp('(^|[^a-z0-9])(' + x + ')(?![a-z0-9])', 'i'); }); });
   function faqAnswer(q) {
     var s = ' ' + String(q).toLowerCase().replace(/[’']/g, '').replace(/leanova opex( solutions)?/g, 'leanova') + ' ';
+    var diagnostic = /order[-– ]to[-– ]delivery|\bdiagnostic\b/.test(s);
+    var discovery = /discovery call|(?:book|request|arrange|schedule) (?:a |an )?(?:call|meeting|consultation)/.test(s);
+    var pricing = /\b(?:pricing|price|cost|fees?|quote|budget|ballpark|economics|margin|rate card)\b|how much/.test(s);
+    if (diagnostic || discovery || pricing) {
+      var reply = [];
+      if (diagnostic && (!discovery && !pricing || /include|deliverable|receive|expect|what is|how does/.test(s))) reply.push(diagnosticSummary);
+      if (pricing) reply.push(privateQuote);
+      if (discovery) reply.push(discoveryAnswer);
+      return { text: reply.join('\n\n'), links: diagnostic && !discovery && !pricing
+        ? [['order-to-delivery-diagnostic.html', 'See the diagnostic'], [project, 'Request a discovery call']]
+        : [[project, 'Request a discovery call']] };
+    }
     var best = -1, score = 0;
     FAQ_RX.forEach(function (rxs, i) {
       var n = 0;
@@ -118,106 +134,86 @@
     return { text: FAQ[best].a, links: FAQ[best].l };
   }
 
-  /* ---------- Styles ---------- */
-  var css = '' +
-    '.la-sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}.la-dock *,.la-panel,.la-panel *{box-sizing:border-box}.la-panel p{margin:0}' +
-    '.la-chips[hidden],.la-panel [hidden]{display:none!important}' +
-    '.la-dock{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:70;display:flex;flex-direction:column;align-items:flex-end;gap:10px}.la-dock[hidden]{display:none!important}' +
-    '.la-fab{display:flex;align-items:center;gap:8px;background:#d6b064;color:#1b1407;border:0;border-radius:999px;padding:12px 18px 12px 14px;font:600 15px system-ui;cursor:pointer;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08) inset}' +
-    '.la-ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:0 0 auto}' +
-    '.la-fab:hover{background:#ecca86}' +
-    '.la-fab-voice{background:#1d1f24;color:#ecca86;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(214,176,100,.55) inset}.la-fab-voice:hover{background:#17181c;color:#fff}' +
-    '.la-fab .dot{width:8px;height:8px;border-radius:50%;background:#2f8f5b;box-shadow:0 0 0 3px rgba(47,143,91,.25)}' +
-    '.la-panel{position:fixed;right:max(18px,env(safe-area-inset-right,0px));bottom:max(18px,env(safe-area-inset-bottom,0px));z-index:71;width:min(400px,calc(100vw - 24px));height:min(600px,calc(100dvh - 110px));display:flex;flex-direction:column;background:#121316;border:1px solid #383b42;border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,.6);overflow:hidden;font:400 15px/1.55 system-ui;color:#f3f1ec}' +
-    '.la-panel[hidden]{display:none!important}' +
-    '.la-head{display:flex;align-items:center;gap:10px;padding:14px 14px 10px;border-bottom:1px solid #2a2c31}' +
-    '.la-head img{width:46px;height:auto;max-height:32px;object-fit:contain;border-radius:4px}.la-head b{font:700 15px system-ui;display:block}.la-head small{color:#9a9da4;font-size:12.5px}' +
-    '.la-x{margin-left:auto;background:none;border:1px solid #383b42;color:#fff;border-radius:8px;width:34px;height:34px;font-size:18px;cursor:pointer}' +
-    '.la-view{flex:1;min-height:0;display:flex;flex-direction:column}.la-view[hidden]{display:none!important}' +
-    '.la-log{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}' +
-    '.la-msg{max-width:88%;padding:10px 13px;border-radius:14px;white-space:pre-wrap;word-wrap:break-word;font-size:14.5px}' +
-    '.la-msg.bot{background:#1d1f24;color:#c9cacd;border-bottom-left-radius:4px;align-self:flex-start}' +
-    '.la-msg.me{background:rgba(214,176,100,.16);border:1px solid rgba(214,176,100,.35);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}' +
-    '.la-links{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.la-links a{font:600 13px system-ui;color:#ecca86;text-decoration:none;border:1px solid rgba(214,176,100,.45);border-radius:999px;padding:3px 10px}' +
-    '.la-chips{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}.la-chips button{background:none;border:1px solid #383b42;color:#c9cacd;border-radius:999px;padding:5px 11px;font:500 13px system-ui;cursor:pointer}.la-chips button:hover{border-color:#d6b064;color:#fff}' +
-    '.la-form{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid #2a2c31}' +
-    '.la-form input{flex:1;min-width:0;background:#17181c;border:1px solid #383b42;color:#fff;border-radius:10px;padding:10px 12px;font:400 15px system-ui}' +
-    '.la-form button{background:#d6b064;color:#1b1407;border:0;border-radius:10px;padding:0 14px;font:600 14px system-ui;cursor:pointer}.la-form button:disabled{opacity:.5;cursor:default}' +
-    '.la-foot{font-size:12px;color:#9a9da4;padding:0 14px 10px;margin-top:-6px}.la-foot a,.la-privacy a{color:#ecca86}' +
-    '.la-privacy{margin:0;font-size:12px;line-height:1.5;color:#9a9da4;max-width:320px;text-align:left;border-top:1px solid #2a2c31;padding-top:10px}' +
-    '.la-voice{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 18px;text-align:center;overflow-y:auto}' +
-    '.la-orb{width:132px;height:132px;border-radius:50%;flex:0 0 auto;background:radial-gradient(circle at 35% 30%,#f4dfae,#d6b064 45%,#6d5320 100%);box-shadow:0 0 0 0 rgba(214,176,100,.4);transition:transform .2s}' +
-    '.la-orb.live{animation:laPulse 1.6s ease-out infinite}.la-orb.speaking{transform:scale(1.08)}' +
-    '@keyframes laPulse{0%{box-shadow:0 0 0 0 rgba(214,176,100,.45)}100%{box-shadow:0 0 0 28px rgba(214,176,100,0)}}' +
-    '@media (prefers-reduced-motion:reduce){.la-orb.live{animation:none}}' +
-    '.la-status{font:600 15px system-ui}.la-sub{font-size:13.5px;color:#9a9da4;max-width:300px}' +
-    '.la-vbtn{background:#d6b064;color:#1b1407;border:0;border-radius:999px;padding:11px 22px;font:600 15px system-ui;cursor:pointer;display:inline-flex;gap:8px;align-items:center}.la-vbtn .la-ic{width:18px;height:18px}' +
-    '.la-vbtn.end{background:#b5473a;color:#fff}' +
-    '.la-tx{width:100%;text-align:left;display:flex;flex-direction:column;gap:6px;font-size:13.5px}' +
-    '.la-note{background:#2a2210;color:#f0d08f;border-left:3px solid #e5b45a;border-radius:6px;padding:8px 12px;font-size:13px;text-align:left}' +
-    '.la-panel.la-panel-voice{height:auto;max-height:calc(100dvh - 110px)}.la-panel-voice .la-view{flex:0 1 auto}' +
-    '@media (max-width:560px){.la-panel.la-panel-voice{height:auto;max-height:88dvh}.la-panel{right:0;left:0;bottom:0;width:100%;height:min(88dvh,640px);border-radius:16px 16px 0 0}.la-fab span.lbl{display:none}.la-fab{padding:14px}}';
-  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  var reviewMode = SCRIPT && SCRIPT.hasAttribute('data-local-review');
+  var project = 'contact.html#project';
+  var privacy = 'https://leanovaopexsolutions.com/privacy.html#assistant';
+  var launcher = document.createElement('button');
+  launcher.type = 'button';
+  launcher.className = 'la-launch';
+  launcher.setAttribute('aria-haspopup', 'dialog');
+  launcher.setAttribute('aria-controls', 'la-assistant');
+  launcher.innerHTML = ic('chat') + '<span>Ask Leanova</span>';
 
-  /* ---------- Markup: two separate launchers, chat and voice, each with its own panel ---------- */
-  var dock = document.createElement('div'); dock.className = 'la-dock';
-  dock.innerHTML =
-    '<button type="button" class="la-fab la-fab-voice" id="la-fab-voice" aria-haspopup="dialog" aria-expanded="false" aria-controls="la-p-voice" aria-label="Talk to the Leanova voice agent">' + ic('mic') + '<span class="lbl">Talk to us</span></button>' +
-    '<button type="button" class="la-fab" id="la-fab-chat" aria-haspopup="dialog" aria-expanded="false" aria-controls="la-p-chat" aria-label="Chat with the Leanova assistant"><span class="dot" aria-hidden="true"></span>' + ic('chat') + '<span class="lbl">Chat with us</span></button>';
-
-  function head(title, sub) {
-    return '<div class="la-head"><img src="' + LOGO + '" alt=""><div><b>' + title + '</b><small>' + sub + '</small></div>' +
-      '<button type="button" class="la-x" aria-label="Close">&times;</button></div>';
-  }
-  var chatPanel = document.createElement('section');
-  chatPanel.className = 'la-panel'; chatPanel.id = 'la-p-chat'; chatPanel.hidden = true; chatPanel.setAttribute('role', 'dialog'); chatPanel.setAttribute('aria-label', 'Leanova chat');
-  chatPanel.innerHTML = head('Chat with Leanova', 'Questions about our services, answered') +
-    '<div class="la-view" id="la-v-chat">' +
-    '<div class="la-log" id="la-log" aria-live="polite"></div>' +
-    '<div class="la-chips" id="la-chips"></div>' +
-    '<form class="la-form" id="la-form"><label class="la-sr" for="la-in">Your question</label><input id="la-in" autocomplete="off" maxlength="600" placeholder="Ask about services, pricing, ASF™…"><button type="submit" id="la-send">Send</button></form>' +
-    '<div class="la-foot">Automated answers that may be incomplete; our team will confirm anything specific. Please do not share sensitive personal information. <a href="privacy.html#assistant">Privacy</a></div></div>';
-
-  var voicePanel = document.createElement('section');
-  voicePanel.className = 'la-panel la-panel-voice'; voicePanel.id = 'la-p-voice'; voicePanel.hidden = true; voicePanel.setAttribute('role', 'dialog'); voicePanel.setAttribute('aria-label', 'Leanova voice agent');
-  voicePanel.innerHTML = head('Talk to Leanova', 'Voice agent · speak naturally') +
-    '<div class="la-view"><div class="la-voice">' +
-    '<div class="la-orb" id="la-orb" aria-hidden="true"></div>' +
-    '<div class="la-status" id="la-vstatus">Talk to our voice agent</div>' +
-    '<p class="la-sub" id="la-vsub">Ask about our services in a natural spoken conversation. Your browser will ask to use your microphone.</p>' +
-    '<button type="button" class="la-vbtn" id="la-vbtn">' + ic('mic') + 'Start voice call</button>' +
-    '<div id="la-vnote"></div>' +
-    '<div class="la-tx" id="la-tx" aria-live="polite"></div>' +
-    '<p class="la-privacy">Voice calls are handled by our voice service provider. The call audio and a transcript are processed and stored so the assistant can answer you, and Leanova may review them. Your microphone is used only while a call is on. Please do not share sensitive personal information. <a href="privacy.html#assistant">Privacy policy</a></p>' +
-    '<p class="la-sub">Prefer a person? Call or WhatsApp <b style="color:#f3f1ec">' + PHONE + '</b>.</p>' +
-    '</div></div>';
-  document.body.appendChild(dock); document.body.appendChild(chatPanel); document.body.appendChild(voicePanel);
+  var panel = document.createElement('dialog');
+  panel.className = 'la-panel';
+  panel.id = 'la-assistant';
+  panel.setAttribute('aria-labelledby', 'la-title');
+  panel.innerHTML = [
+    '<header class="la-head">',
+    '<img src="' + LOGO + '" alt="" width="42" height="42">',
+    '<div><h2 id="la-title">Leanova assistant</h2><p>AI help with services and enquiries</p></div>',
+    '<button type="button" class="la-x" aria-label="Close assistant">&times;</button>',
+    '</header>',
+    '<nav class="la-modes" aria-label="Conversation mode">',
+    '<button type="button" data-la-mode="chat" aria-controls="la-v-chat" aria-pressed="true">' + ic('chat') + 'Text chat</button>',
+    '<button type="button" data-la-mode="voice" aria-controls="la-v-voice" aria-pressed="false">' + ic('mic') + 'Voice call</button>',
+    '</nav>',
+    '<section class="la-view" id="la-v-chat" aria-label="Text chat">',
+    '<div class="la-chat-body">',
+    '<div class="la-log" id="la-log" role="log" aria-label="Chat messages"></div>',
+    '<div class="la-chips" id="la-chips" aria-label="Suggested questions"></div>',
+    '</div>',
+    '<form class="la-form" id="la-form"><label for="la-in">Your question</label>',
+    '<div><input id="la-in" autocomplete="off" maxlength="600" placeholder="Ask about the diagnostic or our services"><button type="submit" id="la-send">Send</button></div><p>Keep sensitive information out of chat. <a href="' + privacy + '">Privacy policy</a></p></form>',
+    '</section>',
+    '<section class="la-view la-voice" id="la-v-voice" aria-label="Voice call" hidden>',
+    '<div class="la-call">',
+    '<span class="la-orb" id="la-orb" aria-hidden="true">' + ic('mic') + '</span>',
+    '<div><h3 class="la-status" id="la-vstatus" role="status">Ready to talk</h3>',
+    '<p id="la-vsub">' + (reviewMode ? 'Local demo. No microphone or provider connection.' : 'We’ll ask to use your microphone when you start.') + '</p></div>',
+    '</div>',
+    '<button type="button" class="la-vbtn" id="la-vbtn">' + ic('mic') + (reviewMode ? 'Try sample call' : 'Start voice call') + '</button>',
+    '<div id="la-vnote"></div>',
+    '<p class="la-privacy">' + (reviewMode ? 'Sample conversation for UI review.' : 'Our voice provider processes and stores call audio and transcripts. Leanova may review them. Avoid sharing sensitive information.') + ' <a href="' + privacy + '">Privacy policy</a></p>',
+    '<section class="la-transcript" id="la-transcript" aria-labelledby="la-transcript-title" hidden>',
+    '<h3 id="la-transcript-title">Call transcript</h3>',
+    '<div class="la-tx" id="la-tx" role="log" aria-label="Call transcript messages"></div>',
+    '</section>',
+    '</section>',
+    '<footer class="la-foot"><a href="' + project + '">Request a discovery call <span aria-hidden="true">&rarr;</span></a><a href="tel:' + TEL + '">Call the team</a></footer>'
+  ].join('');
+  document.body.append(launcher, panel);
 
   var $ = function (id) { return document.getElementById(id); };
   var log = $('la-log'), form = $('la-form'), inp = $('la-in'), send = $('la-send');
-  var fabs = { chat: $('la-fab-chat'), voice: $('la-fab-voice') }, panels = { chat: chatPanel, voice: voicePanel };
-  var openWhich = null;
+  var buttons = Array.from(panel.querySelectorAll('[data-la-mode]'));
+  var openWhich = 'chat', returnFocus = null;
 
-  function openPanel(which) {
+  function openPanel(which, trigger) {
     which = which === 'voice' ? 'voice' : 'chat';
-    if (openWhich && openWhich !== which) {
-      if (openWhich === 'voice' && typeof stopVoice === 'function') stopVoice();
-      panels[openWhich].hidden = true;
+    if (openWhich === 'voice' && which === 'chat') stopVoice();
+    openWhich = which;
+    $('la-v-chat').hidden = which !== 'chat';
+    $('la-v-voice').hidden = which !== 'voice';
+    buttons.forEach(function (button) {
+      button.setAttribute('aria-pressed', String(button.dataset.laMode === which));
+    });
+    if (!panel.open) {
+      returnFocus = trigger || document.activeElement;
+      panel.showModal();
+      buttons.find(function (button) { return button.dataset.laMode === which; }).focus();
     }
-    panels[which].hidden = false; dock.hidden = true; openWhich = which;
-    fabs[which].setAttribute('aria-expanded', 'true');
-    setTimeout(function () { if (which === 'chat') inp.focus(); else $('la-vbtn').focus(); }, 30);
   }
-  function closePanel() {
-    if (!openWhich) return;
-    if (openWhich === 'voice' && typeof stopVoice === 'function') stopVoice();
-    var w = openWhich; panels[w].hidden = true; dock.hidden = false; openWhich = null;
-    fabs[w].setAttribute('aria-expanded', 'false'); fabs[w].focus();
-  }
-  fabs.chat.addEventListener('click', function () { openPanel('chat'); });
-  fabs.voice.addEventListener('click', function () { openPanel('voice'); });
-  [chatPanel, voicePanel].forEach(function (p) { p.querySelector('.la-x').addEventListener('click', closePanel); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && openWhich) closePanel(); });
+
+  launcher.addEventListener('click', function () { openPanel(openWhich, launcher); });
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () { openPanel(button.dataset.laMode); });
+  });
+  panel.querySelector('.la-x').addEventListener('click', function () { panel.close(); });
+  panel.addEventListener('close', function () {
+    stopVoice();
+    if (returnFocus && returnFocus.isConnected) returnFocus.focus();
+  });
   window.leanovaAssistant = { open: openPanel };
 
   /* ---------- Chat ---------- */
@@ -229,6 +225,7 @@
     h = String(h).trim();
     var m = /^([a-z0-9_-]+)\.html(#[a-z0-9_-]+)?$/i.exec(h); if (!m) return null;
     if (!PAGES || PAGES.indexOf(m[1]) > -1) return h;
+    if (reviewMode) return 'https://leanovaopexsolutions.com/' + h;
     var alt = REMAP[m[1]];
     return (alt && PAGES.indexOf(alt) > -1) ? alt + '.html' : 'contact.html';
   }
@@ -244,7 +241,7 @@
 
   var history = [], busy = false, samplerP = null, aiOff = false;
   function getSampler() {
-    if (aiOff) return Promise.resolve(null);
+    if (aiOff || reviewMode) return Promise.resolve(null);
     if (!samplerP) samplerP = (window.claude && typeof window.claude.use === 'function') ? window.claude.use('sample').catch(function () { return null; }) : Promise.resolve(null);
     return samplerP;
   }
@@ -255,7 +252,7 @@
     $('la-chips').hidden = true;
     bubble('me').textContent = q;
     history.push({ who: 'Visitor', text: q });
-    var out = bubble('bot'); out.textContent = '…';
+    var out = bubble('bot'); out.textContent = 'Finding an answer…';
     getSampler().then(function (sample) {
       if (!sample) return offline();
       var convo = history.slice(-8).map(function (m) { return m.who + ': ' + m.text; }).join('\n');
@@ -273,27 +270,29 @@
     }).then(done, function () { offline(); done(); });
 
     function offline() { var a = faqAnswer(q); renderBot(out, a.text, a.links); history.push({ who: 'Assistant', text: a.text }); }
-    function done() { busy = false; send.disabled = false; inp.focus(); }
+    function done() { busy = false; send.disabled = false; if (panel.open && openWhich === 'chat') inp.focus(); }
   }
   form.addEventListener('submit', function (e) { e.preventDefault(); ask(inp.value); });
 
-  renderBot(bubble('bot'), 'Hello. I can answer questions about Leanova: our automation, AI, website and operations services, how we work, and how to get started. What would you like to know?');
-  ['What services do you offer?', 'Can you automate our paperwork?', 'How much does it cost?', 'Talk to the voice agent'].forEach(function (t) {
-    var b = document.createElement('button'); b.type = 'button'; b.textContent = t;
-    b.addEventListener('click', function () { if (t.indexOf('voice') > -1) openPanel('voice'); else ask(t); });
-    $('la-chips').appendChild(b);
+  renderBot(bubble('bot'), 'Ask what the Order-to-Delivery Diagnostic includes, how we scope a project, or how to reach our team.');
+  ['What does the diagnostic include?', 'How is pricing handled?', 'How do I request a discovery call?'].forEach(function (question) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = question;
+    button.addEventListener('click', function () { ask(question); });
+    $('la-chips').appendChild(button);
   });
 
   /* ---------- Voice (ElevenLabs Conversational AI) ---------- */
   var orb = $('la-orb'), vbtn = $('la-vbtn'), vstatus = $('la-vstatus'), vsub = $('la-vsub'), vnote = $('la-vnote'), tx = $('la-tx');
-  var convo = null, connecting = false;
+  var convo = null, connecting = false, sampleActive = false, sampleTimer = null;
   var inPreview = /(^|\.)claude\.ai$|claudeusercontent\.com$|claude\.site$/i.test(location.hostname);
 
   function note(html) { vnote.innerHTML = html ? '<div class="la-note">' + html + '</div>' : ''; }
   function setIdle(msg, sub) {
-    orb.className = 'la-orb'; vstatus.textContent = msg || 'Talk to our voice agent';
+    orb.className = 'la-orb'; vstatus.textContent = msg || 'Ready to talk';
     if (sub) vsub.textContent = sub;
-    vbtn.className = 'la-vbtn'; vbtn.innerHTML = ic('mic') + 'Start voice call'; vbtn.disabled = false;
+    vbtn.className = 'la-vbtn'; vbtn.innerHTML = ic('mic') + (reviewMode ? 'Try sample call' : 'Start voice call'); vbtn.disabled = false;
   }
   function addTx(who, text) {
     /* The agent's text carries delivery cues for the voice, such as [gentle] or
@@ -301,8 +300,14 @@
        A transcript of silence arrives as "..."; skip it. */
     text = String(text || '').replace(/\[[a-z][a-z ,'-]{0,30}\]\s*/gi, '').trim();
     if (!text || /^[.\u2026\s]+$/.test(text)) return;
-    var d = document.createElement('div'); d.className = 'la-msg ' + (who === 'user' ? 'me' : 'bot'); d.textContent = text;
-    tx.appendChild(d); while (tx.children.length > 8) tx.removeChild(tx.firstChild);
+    var d = document.createElement('div'); d.className = 'la-msg ' + (who === 'user' ? 'me' : 'bot'); var speaker = document.createElement('strong');
+    speaker.textContent = who === 'user' ? 'You' : 'Leanova assistant';
+    var words = document.createElement('p');
+    words.textContent = text;
+    d.append(speaker, words);
+    $('la-transcript').hidden = false;
+    tx.appendChild(d);
+    d.scrollIntoView({ block: 'nearest' });
   }
 
   if (!ELEVENLABS_AGENT_ID) {
@@ -336,9 +341,33 @@
     }, SILENCE_MS);
   }
 
+  function resetTranscript() {
+    tx.replaceChildren();
+    $('la-transcript').hidden = true;
+  }
+
+  function startSample() {
+    resetTranscript();
+    sampleActive = true;
+    vstatus.textContent = 'Sample in progress';
+    vsub.textContent = 'Example transcript for an Order-to-Delivery enquiry.';
+    orb.className = 'la-orb live';
+    vbtn.className = 'la-vbtn end';
+    vbtn.textContent = 'End sample';
+    addTx('ai', 'Hello, this is Leanova’s AI assistant. What would you like to know?');
+    addTx('user', 'What does the Order-to-Delivery Diagnostic include?');
+    sampleTimer = setTimeout(function () {
+      addTx('ai', diagnosticSummary);
+      addTx('user', 'How can I request a discovery call?');
+      addTx('ai', discoveryAnswer);
+      stopVoice('Sample complete');
+    }, 800);
+  }
+
   function startVoice() {
     if (!ELEVENLABS_AGENT_ID) { note('Voice agent not connected yet. Please use chat, or call ' + esc(PHONE) + '.'); return; }
     if (connecting || convo) return;
+    resetTranscript();
     var id = ++attempt;
     var current = function () { return id === attempt; };
     connecting = true; vstatus.textContent = 'Connecting\u2026'; note('');
@@ -395,18 +424,25 @@
   }
   /* Ends an active call and cancels one still connecting. */
   function stopVoice(msg) {
-    var hadCall = !!convo || connecting;
+    var hadCall = !!convo || connecting || sampleActive;
+    clearTimeout(sampleTimer);
+    sampleActive = false;
     clearSilence();
     attempt++;
     var c = convo; convo = null; connecting = false;
     stopSession(c);
-    if (hadCall) setIdle(msg || 'Call ended', 'Start again any time, or switch to chat.');
+    if (hadCall) setIdle(msg || (reviewMode ? 'Sample ended' : 'Call ended'), 'Start again or switch to text chat.');
   }
-  vbtn.addEventListener('click', function () { if (convo || connecting) stopVoice(connecting && !convo ? 'Call cancelled' : 'Call ended'); else startVoice(); });
+  vbtn.addEventListener('click', function () {
+    if (sampleActive) stopVoice('Sample ended');
+    else if (reviewMode) startSample();
+    else if (convo || connecting) stopVoice(connecting && !convo ? 'Call cancelled' : 'Call ended');
+    else startVoice();
+  });
   window.addEventListener('pagehide', function () { stopVoice(); });
 
   /* Any element with data-open-assistant="chat|voice" opens the panel. */
   document.querySelectorAll('[data-open-assistant]').forEach(function (el) {
-    el.addEventListener('click', function (e) { e.preventDefault(); openPanel(el.getAttribute('data-open-assistant') || 'chat'); });
+    el.addEventListener('click', function (e) { e.preventDefault(); openPanel(el.getAttribute('data-open-assistant') || 'chat', el); });
   });
 })();

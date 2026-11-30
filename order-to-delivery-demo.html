@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Leanova · Order to Delivery</title>
+<style>
+:root {
+  --page:#f6f5f0; --surface:#fffefa; --ink:#18272a; --sub:#526569;
+  --line:#dedfd7; --dark:#142a2c; --dark-line:#385052; --mint:#d8eddf;
+  --green:#225c40; --red:#913b28; --amber:#775418; --accent:#b4e3aa;
+}
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); background:var(--page); font:15px/1.5 system-ui,sans-serif }
+button { font:inherit; cursor:pointer }
+button:focus-visible, a:focus-visible, select:focus-visible { outline:3px solid #007b73; outline-offset:3px }
+[hidden] { display:none !important }
+header { background:var(--dark); color:#fff; padding:0 5vw }
+.top { max-width:1392px; margin:auto; min-height:70px; display:flex; align-items:center; justify-content:space-between; gap:15px }
+.brand { display:flex; align-items:center; gap:11px; font-size:22px; font-weight:750; letter-spacing:-.045em }
+.mark { position:relative; width:26px; height:26px; border:1px solid #9cc6b0; display:inline-block; border-radius:6px }
+.mark::before,.mark::after { content:""; position:absolute; background:var(--accent); transform:skew(-24deg); height:13px; width:4px; top:5px }
+.mark::before { left:7px }.mark::after { left:13px }
+.top-right { display:flex; align-items:center; gap:20px }
+.demo-label { color:#d2e2dc; font-size:13px }
+.reset { min-height:44px; padding:0 13px; color:white; background:transparent; border:1px solid #557270; border-radius:6px }
+.reset:hover { background:#284649 }
+main { max-width:1392px; margin:auto; padding:34px 34px 29px }
+.hero { display:flex; align-items:end; justify-content:space-between; gap:20px; margin-bottom:24px }
+.overline, .label { font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.1em }
+.overline { color:var(--green); margin:0 0 4px }
+h1,h2,h3,p { margin:0 }
+h1 { font:500 clamp(41px,5.3vw,70px)/1 Georgia,serif; letter-spacing:-.055em }
+.intro { color:var(--sub); margin-top:10px }
+.clock { text-align:right; white-space:nowrap; color:var(--sub); align-self:end }
+.clock strong { color:var(--ink); display:block; font-weight:650 }
+.summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-bottom:20px }
+.metric { display:flex; align-items:center; gap:14px; padding:13px 17px; min-height:71px; border:1px solid var(--line); border-radius:10px; background:var(--surface) }
+.metric strong { font:500 34px/1 Georgia,serif; min-width:22px; font-variant-numeric:tabular-nums }
+.metric span { color:var(--sub); font-weight:620 }
+.metric::before,.status::before { content:""; width:8px; height:8px; border-radius:50%; background:currentColor; flex:none }
+.ok { color:var(--green) }.risk { color:var(--red) }.stale { color:var(--amber) }
+.workspace { display:grid; grid-template-columns:minmax(265px,.8fr) minmax(0,2fr); gap:18px; align-items:start }
+.box { border:1px solid var(--line); border-radius:12px; background:var(--surface); overflow:hidden }
+.list-header { padding:17px 19px 12px; border-bottom:1px solid var(--line) }
+h2 { font-size:19px; letter-spacing:-.025em }
+.list-header p { font-size:13px; color:var(--sub); margin-top:2px }
+.orders { display:grid; padding:8px; gap:4px }
+.order { position:relative; display:grid; text-align:left; gap:4px; border:1px solid transparent; border-radius:7px; padding:11px 12px; color:var(--ink); background:transparent; width:100% }
+.order:hover { background:#f4f5ef }
+.order[aria-pressed="true"] { background:#ebf2e8; border-color:#c3d7c5 }
+.order-top { display:flex; justify-content:space-between; gap:8px; align-items:center }
+.order-id,.mono { font:600 12px/1.5 ui-monospace,monospace; letter-spacing:.015em }
+.order-name { font-weight:720 }
+.order-stage { font-size:13px; color:var(--sub) }
+.status { display:inline-flex; align-items:center; gap:6px; font-size:12px; font-weight:700; white-space:nowrap }
+.status::before { width:6px; height:6px }
+.list-note { color:var(--sub); padding:12px 19px; border-top:1px solid var(--line); font-size:12px }
+.detail { min-width:0 }
+.order-head { padding:15px 19px 12px; display:flex; justify-content:space-between; gap:14px; align-items:start }
+.order-head h2 { font:500 clamp(25px,3vw,34px)/1.15 Georgia,serif; letter-spacing:-.035em; margin-top:1px }
+.order-head .status { padding:5px 9px; border-radius:5px; background:#f3f0e7 }
+.order-head .status.ok { background:#e8f2e8 }.order-head .status.risk { background:#f9e9e4 }
+.facts { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); border-top:1px solid var(--line); border-bottom:1px solid var(--line); margin:0 19px }
+.facts div { padding:9px 8px 9px 0; min-width:0 }
+.facts .label { color:var(--sub); font-size:10px }
+.facts strong { display:block; font-size:13px; overflow-wrap:anywhere }
+.timeline { display:grid; grid-template-columns:repeat(5,1fr); list-style:none; margin:0; padding:13px 19px 15px; gap:8px }
+.stage { position:relative; padding-top:15px; color:var(--sub); font-size:11px; line-height:1.25 }
+.stage::before { position:absolute; content:""; left:0; top:2px; width:100%; height:3px; background:var(--line); border-radius:2px }
+.stage.done::before { background:#5c9b76 }.stage.current::before { background:#a75f39 }
+.stage.current { color:var(--ink); font-weight:750 }
+.assessment { margin-top:12px; border-radius:12px; background:var(--dark); color:white; padding:15px 19px 16px }
+.assessment-top { display:flex; flex-wrap:wrap; gap:7px 12px; align-items:center; justify-content:space-between; margin-bottom:10px }
+.assessment .label { color:var(--accent) }
+.reading-tag { font-size:11px; color:#dbebe4; border:1px solid #526f6d; border-radius:5px; padding:2px 7px }
+.assessment h3 { font-weight:690; font-size:21px; letter-spacing:-.03em; line-height:1.2 }
+.assessment p { margin-top:5px; color:#d2e1dd; font-size:13px }
+.assessment p strong { color:white }
+.actions { margin-top:12px; display:flex; align-items:center; flex-wrap:wrap; gap:9px }
+.primary { min-height:44px; border-radius:6px; border:1px solid transparent; padding:0 12px; font-weight:690; font-size:13px }
+.primary { background:var(--accent); color:#192e20 }.primary:hover { background:#d0f0c8 }
+.primary:disabled { background:#d9ded5; color:#425047; cursor:default }
+.assessment button:focus-visible, .reset:focus-visible { outline-color:var(--accent) }
+.followup,.verification { margin-top:12px; padding:13px 16px; border:1px solid var(--line); border-radius:10px; background:var(--surface) }
+.followup h3,.verification legend { color:var(--ink); font-size:15px; font-weight:750 }
+.followup p,.verification p,.verification label { color:var(--sub); font-size:13px }
+.transcript { margin:7px 0 0; padding-left:0; list-style:none }
+.transcript li { margin-top:5px; font-size:13px }
+.warning { color:var(--amber) !important; font-weight:700; margin-top:7px }
+.verification label { display:flex; align-items:center; min-height:44px; gap:8px }
+.verification input { width:17px; height:17px; flex:none; accent-color:var(--green) }
+.verification select { display:block; max-width:100%; min-height:44px; margin:4px 0 5px; padding:5px 9px; border:1px solid #a2aba6; border-radius:6px; background:white; color:var(--ink); font:inherit; font-size:13px }
+.call-audio { display:block; max-width:100%; height:40px; margin-top:8px }
+.demo-plan { margin-top:14px; padding:10px 14px; border:1px solid var(--line); border-radius:9px; background:var(--surface); font-size:13px }
+.demo-plan summary { cursor:pointer; min-height:32px; font-weight:720 }
+.demo-plan a { color:var(--green); text-underline-offset:3px }
+.evidence { margin-top:12px; padding:12px 16px; border:1px solid var(--line); border-radius:10px; background:var(--surface) }
+.evidence h3 { font-size:14px }
+.log { padding:0; list-style:none; margin:5px 0 0 }
+.log li { display:grid; grid-template-columns:53px 1fr; gap:7px; padding:5px 0; border-top:1px solid var(--line); font-size:12px; color:var(--sub) }
+.log li:first-child { border-top:0 }
+.log strong { color:var(--ink) }
+.operator { margin:0 0 28px; padding:clamp(14px,3vw,27px); border:1px solid var(--line); border-radius:12px; background:var(--surface) }
+.operator-header { display:flex; flex-wrap:wrap; align-items:start; justify-content:space-between; gap:10px 18px }
+.operator-header h2 { font:500 clamp(26px,4vw,39px)/1.12 Georgia,serif; letter-spacing:-.035em }
+.operator-header .intro { margin-top:5px }
+.operator-steps { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); list-style:none; padding:0; gap:5px; margin:18px 0 12px }
+.operator-steps li { display:grid; align-content:start; gap:1px; background:#eef0e9; color:var(--sub); border:1px solid var(--line); border-radius:6px; padding:6px 8px; font-size:12px; overflow-wrap:anywhere }
+.operator-steps li[data-done] { background:#e5f0e5; color:var(--green) }
+.operator-steps li[aria-current] { color:white; background:var(--dark); border-color:var(--dark) }
+.operator-steps strong { font-size:13px }
+.operator-stage { border-top:1px solid var(--line); padding-top:12px }
+.operator-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:9px 0 10px }
+.operator-grid > div { min-width:0; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:#f5f5ee }
+.operator-grid > div:last-child { background:var(--dark); border-color:var(--dark); color:#fff }
+.operator-grid .label { color:var(--green); margin-bottom:4px }
+.operator-grid > div:last-child .label { color:var(--accent) }
+.operator .verification { margin:7px 0 0 }
+.operator .primary { margin-top:8px }
+.operator-link { display:inline-flex; min-height:44px; align-items:center; color:var(--green); font-weight:650; text-underline-offset:3px }
+.operator details { margin-top:12px; font-size:13px }
+.operator summary { min-height:44px; display:list-item; padding:11px 0; cursor:pointer; font-weight:700 }
+.operator details ol { margin:0; padding-left:23px; color:var(--sub) }
+.operator details li { margin:4px 0 }
+.operator #operatorFeedback:empty { margin:0 }
+.operator .list-note { display:block; padding:8px 0 0 }
+footer { display:flex; justify-content:space-between; gap:12px; margin-top:17px; color:var(--sub); font-size:12px }
+.visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0 }
+@media (max-width:840px) {
+  main { padding:28px 21px 22px }
+  .workspace { grid-template-columns:minmax(210px,.75fr) minmax(0,1.45fr); gap:12px }
+  .order-top { flex-wrap:wrap; gap:3px 8px }
+}
+@media (max-width:640px) {
+  header { padding:0 14px }.top { min-height:62px }.top-right { gap:9px }.demo-label { font-size:11px }
+  main { padding:22px 13px }.hero { display:block; margin-bottom:15px }.clock { text-align:left; margin-top:10px; font-size:12px }.clock strong { display:inline }
+  .summary { gap:6px; margin-bottom:12px }.metric { padding:8px; gap:5px; min-height:60px }.metric strong { font-size:24px; min-width:13px }.metric span { font-size:11px }.metric::before { display:none }
+  .workspace { grid-template-columns:minmax(0,1fr) }.order-top { flex-wrap:nowrap }
+  .list-note { display:none }.stage { font-size:10px }.assessment { padding:14px }
+  footer { flex-wrap:wrap }
+  .operator-grid { grid-template-columns:1fr }
+  .operator-steps { grid-template-columns:repeat(4,minmax(0,1fr)) }
+}
+@media (prefers-reduced-motion:no-preference) { button { transition:background-color .16s,border-color .16s } }
+</style>
+<link rel="canonical" href="https://leanovaopexsolutions.com/order-to-delivery-demo.html">
+</head>
+<body>
+<header>
+  <div class="top">
+    <a class="brand" href="order-to-delivery-diagnostic.html" aria-label="Back to the Leanova diagnostic"><span class="mark" aria-hidden="true"></span> Leanova</a>
+    <div class="top-right"><span class="demo-label">Interactive demo · Simulated data</span><button class="reset" id="reset" type="button">Reset demo</button></div>
+  </div>
+</header>
+<main>
+  <section class="hero" aria-labelledby="pageTitle">
+    <div>
+      <p class="overline">Manufacturing operations</p>
+      <h1 id="pageTitle">Order to delivery</h1>
+      <p class="intro">Follow one order from discovery to delivery, or review the three sample orders below.</p>
+    </div>
+    <div class="clock"><span>Demo snapshot</span><strong id="snapshot">29 Nov 2026 · 10:00 ET</strong></div>
+  </section>
+
+  <section class="operator" id="operator-workflow" aria-labelledby="operatorTitle">
+    <div class="operator-header">
+      <div>
+        <h2 id="operatorTitle">One operator, from order to delivery</h2>
+        <p class="intro">Maya Rao, a fictional HKAIVERSE-trained operator at Leanova, runs order LO-2042 for a manufacturing client.</p>
+      </div>
+      <a class="operator-link" href="#order-board">Jump to sample orders</a>
+    </div>
+    <ol class="operator-steps" id="operatorSteps" aria-label="D1 to D7 progress"></ol>
+    <div class="operator-stage">
+      <h3 id="operatorStage" tabindex="-1"></h3>
+      <div class="operator-grid">
+        <div><p class="label">AI does</p><p id="operatorAi"></p></div>
+        <div><p class="label">People approve</p><p id="operatorHuman"></p></div>
+        <div><p class="label">ASF reading</p><p id="operatorAsf"></p></div>
+      </div>
+      <audio id="operatorAudio" class="call-audio" controls preload="none" src="assets/supplier-voice-demo.mp3" aria-label="Simulated supplier call" hidden></audio>
+      <fieldset class="verification" id="operatorProof" hidden>
+        <legend>Check closure evidence</legend>
+        <label><input id="operatorReceipt" type="checkbox"> Verify receipt GRN-940 shows 40 BRK-40 brackets at Plant A.</label>
+        <label for="operatorAllocation">Choose the current allocation for LO-2042, line 10.</label>
+        <select id="operatorAllocation" aria-describedby="operatorFeedback"></select>
+      </fieldset>
+      <button class="primary" id="operatorAction" type="button"></button>
+      <p class="warning" id="operatorFeedback" role="status"></p>
+    </div>
+    <details>
+      <summary>Evidence and approval history</summary>
+      <ol id="operatorLog"></ol>
+    </details>
+    <p class="list-note">Local walkthrough with sample records and simulated AI and ASF readings.</p>
+  </section>
+
+  <section class="summary" id="order-board" aria-label="Order status totals">
+    <div class="metric ok"><strong id="okCount">1</strong><span>On track</span></div>
+    <div class="metric risk"><strong id="riskCount">1</strong><span>Material shortage</span></div>
+    <div class="metric stale"><strong id="staleCount">1</strong><span>Stale data</span></div>
+  </section>
+
+  <div class="workspace">
+    <section class="box" aria-labelledby="ordersTitle">
+      <div class="list-header"><h2 id="ordersTitle">Orders</h2><p>Choose an order to view its assessment.</p></div>
+      <div class="orders" id="orderList">
+        <button class="order" type="button" data-order="LO-2041" aria-pressed="false" aria-controls="orderDetail">
+          <span class="order-top"><span class="order-id">LO-2041</span><span class="status ok" data-status>On track</span></span>
+          <span class="order-name">Pump mounting kits</span><span class="order-stage">Production · Plant A</span>
+        </button>
+        <button class="order" type="button" data-order="LO-2042" aria-pressed="true" aria-controls="orderDetail">
+          <span class="order-top"><span class="order-id">LO-2042</span><span class="status risk" data-status>Material shortage</span></span>
+          <span class="order-name">Conveyor frames</span><span class="order-stage">Material readiness · Plant A</span>
+        </button>
+        <button class="order" type="button" data-order="LO-2043" aria-pressed="false" aria-controls="orderDetail">
+          <span class="order-top"><span class="order-id">LO-2043</span><span class="status stale" data-status>Stale data</span></span>
+          <span class="order-name">Valve housings</span><span class="order-stage">Material readiness · Plant A</span>
+        </button>
+      </div>
+      <p class="list-note">Material evidence is stale after 24 hours in this demo.</p>
+    </section>
+
+    <div class="detail" id="orderDetail" aria-label="Selected order details">
+      <section class="box" aria-labelledby="orderName">
+        <div class="order-head">
+          <div><p class="mono" id="orderId"></p><h2 id="orderName"></h2></div>
+          <span id="orderStatus" class="status"></span>
+        </div>
+        <div class="facts">
+          <div><span class="label">Delivery due</span><strong id="due"></strong></div>
+          <div><span class="label">Next owner</span><strong id="owner"></strong></div>
+          <div><span class="label">Evidence updated</span><strong id="updated"></strong></div>
+        </div>
+        <ol class="timeline" id="timeline" aria-label="Order progress">
+          <li class="stage">Order confirmed</li><li class="stage">Material readiness</li><li class="stage">Production</li><li class="stage">Quality &amp; dispatch</li><li class="stage">Delivery</li>
+        </ol>
+      </section>
+
+      <section class="assessment" aria-labelledby="assessmentTitle">
+        <div class="assessment-top"><h2 id="assessmentTitle" class="label">ASF assessment</h2><span class="reading-tag" id="reading"></span></div>
+        <h3 id="assessmentHeadline"></h3>
+        <p><strong>GenAI summary. </strong><span id="explanation"></span></p>
+        <p><strong>Next action. </strong><span id="nextAction"></span></p>
+        <div class="actions" id="actions">
+          <button type="button" class="primary" id="runCall">Simulate supplier follow-up</button>
+          <button type="button" class="primary" id="confirmReceipt" hidden>Load receipt and allocation</button>
+        </div>
+      </section>
+
+      <section class="followup" id="followup" aria-labelledby="callTitle" hidden>
+        <h3 id="callTitle">Supplier voice follow-up</h3>
+        <p id="callStatus" class="warning"></p>
+        <audio id="callAudio" class="call-audio" controls preload="none" src="assets/supplier-voice-demo.mp3" aria-label="Simulated supplier follow-up recording"></audio>
+        <ol class="transcript" id="transcript"></ol>
+      </section>
+
+      <fieldset class="verification" id="verification" hidden>
+        <legend>Planner verification</legend>
+        <p id="receiptProof"></p>
+        <label><input id="checkReceipt" type="checkbox"> I verified the receipt, the part and the quantity.</label>
+        <label for="allocation">ERP allocation record</label>
+        <select id="allocation"></select>
+        <p id="allocationStatus" aria-live="polite"></p>
+        <div class="actions"><button type="button" class="primary" id="verifyAllocation" disabled>Verify allocation</button><button type="button" class="primary" id="commitClosure" disabled>Close issue &amp; reassess</button></div>
+      </fieldset>
+
+      <section class="evidence" aria-labelledby="evidenceTitle">
+        <h3 id="evidenceTitle">Evidence and decisions</h3>
+        <ol class="log" id="activity"></ol>
+      </section>
+    </div>
+  </div>
+  <details class="demo-plan" id="demoPlan"><summary>Demo plan and test data</summary>
+    <ol>
+      <li>Open LO-2042. Explain the difference between 100 required and 60 allocated.</li>
+      <li>Simulate the supplier call. Confirm that an expected delivery does not clear the shortage.</li>
+      <li>Load the receipt. Try verifying the wrong-order allocation and confirm closure stays disabled.</li>
+      <li>Verify the receipt and the LO-2042 allocation. Close the issue and compare ASF readings 1 and 2.</li>
+    </ol>
+    <a id="downloadFixture" download="leanova-shortage-demo-data.json">Download the dummy records</a>
+  </details>
+  <footer><span>Simulated call, ERP records, GenAI summaries and ASF readings.</span><span>Order evidence → recommendation → operator decision → reassessment</span></footer>
+  <div class="visually-hidden" id="announcement" role="status" aria-live="polite"></div>
+</main>
+<script>
+"use strict";
+
+const states = {
+  ok: { label: "On track" },
+  risk: { label: "Material shortage" },
+  stale: { label: "Stale data" }
+};
+
+const fixture = {
+  orderId: "LO-2042", orderLine: 10, part: "BRK-40", required: 100,
+  shortage: { id: "ERP-413", allocated: 60, observedAt: "2026-11-29T09:30:00-05:00" },
+  supplierCall: {
+    id: "CALL-042", at: "2026-11-29T10:03:00-05:00", verification: "unverified",
+    transcript: [
+      { speaker: "Voice agent", text: "I’m following up on the 40 brackets for order L O 2042, line 10. When should they arrive?" },
+      { speaker: "Supplier", text: "The 40 brackets are on the truck. They should reach Plant A by 10:15 this morning." },
+      { speaker: "Voice agent", text: "Thanks. I’ll log the expected arrival and ask the planner to verify the receipt." }
+    ]
+  },
+  receipt: { id: "GRN-940", part: "BRK-40", quantity: 40, site: "Plant A", at: "2026-11-29T10:12:00-05:00" },
+  allocations: [
+    { id: "ALLOC-941", orderId: "LO-2042", line: 10, part: "BRK-40", quantity: 100, at: "2026-11-29T10:13:00-05:00" },
+    { id: "ALLOC-942", orderId: "LO-2099", line: 10, part: "BRK-40", quantity: 100, at: "2026-11-29T10:13:00-05:00" }
+  ]
+};
+
+const initialOrders = [
+  {
+    id: "LO-2041", name: "Pump mounting kits", due: "2 Dec 2026", owner: "Production planner",
+    updated: "29 Nov · 09:42 ET", stage: 2, status: "ok", reading: 1,
+    headline: "Production can continue as scheduled.",
+    explanation: "ERP snapshot ERP-412 shows 120 of 120 units allocated and the work order released. Current evidence supports the planned production slot.",
+    next: "Review the production update at the next scheduled check.",
+    events: [{ time: "09:42", title: "ERP-412", detail: "120 of 120 units allocated. Work order released." }]
+  },
+  {
+    id: "LO-2042", name: "Conveyor frames", due: "3 Dec 2026", owner: "Materials buyer",
+    updated: "29 Nov · 09:30 ET", stage: 1, status: "risk", reading: 1,
+    headline: "40 brackets are missing for release.",
+    explanation: "ERP snapshot ERP-413 shows 60 of 100 brackets available. The order is blocked at material readiness.",
+    next: "Materials buyer requests a supplier update. The planner verifies receipt and allocation before closing the exception.",
+    events: [
+      { time: "09:32", title: "ASF reading 1", detail: "Material shortage. Recommended verification of the missing 40 brackets." },
+      { time: "09:32", title: "Exception EX-042 opened", detail: "Assigned to Materials buyer for follow-up." },
+      { time: "09:30", title: "ERP-413", detail: "60 of 100 brackets available." }
+    ]
+  },
+  {
+    id: "LO-2043", name: "Valve housings", due: "4 Dec 2026", owner: "Inventory controller",
+    updated: "27 Nov · 22:00 ET", stage: 1, status: "stale", reading: 1,
+    headline: "Material readiness is unknown.",
+    explanation: "ERP snapshot ERP-411 is over 24 hours old. The last recorded allocation is too old to support a release recommendation.",
+    next: "Inventory controller refreshes the allocation snapshot before the planner decides on release.",
+    events: [{ time: "22:00", title: "ERP-411 · 27 Nov", detail: "Latest material snapshot. A current record is missing." }]
+  }
+];
+
+const get = id => document.getElementById(id);
+const buttons = [...document.querySelectorAll("[data-order]")];
+const stages = [...get("timeline").children];
+const shortageId = "LO-2042";
+let orders;
+let selectedId;
+let demoTime;
+
+function selectedShortage() {
+  if (selectedId === shortageId) return orders.find(order => order.id === shortageId);
+}
+
+get("transcript").replaceChildren(...fixture.supplierCall.transcript.map(({ speaker, text }) => {
+  const line = document.createElement("li");
+  const name = document.createElement("strong");
+  name.textContent = speaker + ". ";
+  line.append(name, document.createTextNode(text));
+  return line;
+}));
+get("receiptProof").textContent = fixture.receipt.id + " records " + fixture.receipt.quantity
+  + " " + fixture.receipt.part + " brackets received at " + fixture.receipt.site + ".";
+get("allocation").append(new Option("Choose a record", ""), ...fixture.allocations.map(record =>
+  new Option(record.id + " · " + record.orderId + " · " + record.quantity + " allocated", record.id)
+));
+get("downloadFixture").href = "data:application/json;charset=utf-8," + encodeURIComponent(JSON.stringify(fixture, null, 2));
+
+function announce(message) {
+  get("announcement").textContent = message;
+}
+
+function render() {
+  const selected = orders.find(order => order.id === selectedId);
+  for (const status of Object.keys(states)) {
+    get(status + "Count").textContent = orders.filter(order => order.status === status).length;
+  }
+  for (const button of buttons) {
+    const order = orders.find(item => item.id === button.dataset.order);
+    button.setAttribute("aria-pressed", String(order.id === selectedId));
+    const status = button.querySelector("[data-status]");
+    status.className = "status " + order.status;
+    status.textContent = states[order.status].label;
+  }
+
+  get("snapshot").textContent = "29 Nov 2026 · " + demoTime + " ET";
+  get("orderId").textContent = selected.id;
+  get("orderName").textContent = selected.name;
+  get("orderStatus").className = "status " + selected.status;
+  get("orderStatus").textContent = states[selected.status].label;
+  get("due").textContent = selected.due;
+  get("owner").textContent = selected.owner;
+  get("updated").textContent = selected.updated;
+  stages.forEach((stage, index) => {
+    stage.classList.toggle("done", index < selected.stage);
+    stage.classList.toggle("current", index === selected.stage);
+    if (index === selected.stage) stage.setAttribute("aria-current", "step");
+    else stage.removeAttribute("aria-current");
+  });
+
+  const readingState = selected.closed ? "Reassessed" : selected.receipt ? "Update pending" : "Advisory";
+  get("reading").textContent = "Reading " + selected.reading + " · " + readingState;
+  get("assessmentHeadline").textContent = selected.headline;
+  get("explanation").textContent = selected.explanation;
+  get("nextAction").textContent = selected.next;
+  const canResolve = selected.id === shortageId && !selected.closed;
+  get("runCall").hidden = !canResolve || selected.callLogged;
+  get("confirmReceipt").hidden = !canResolve || !selected.callLogged || selected.receipt;
+  get("actions").hidden = !canResolve || selected.receipt;
+  const showWorkflow = selected.id === shortageId;
+  get("followup").hidden = !showWorkflow || !selected.callLogged;
+  get("callStatus").textContent = selected.closed
+    ? "Historical supplier update · Closure used verified ERP records."
+    : "Unverified supplier update · The shortage remains open.";
+  if (!showWorkflow) get("callAudio").pause();
+  get("verification").hidden = !showWorkflow || !selected.receipt;
+  get("verification").disabled = Boolean(selected.closed);
+  get("checkReceipt").checked = Boolean(selected.receiptVerified);
+  get("allocation").value = selected.allocationChoice || "";
+  get("allocationStatus").textContent = selected.allocationMessage || "Check that the record belongs to this order line.";
+  get("verifyAllocation").disabled = !selected.allocationChoice || Boolean(selected.allocationVerified);
+  get("commitClosure").disabled = !selected.receiptVerified || !selected.allocationVerified || Boolean(selected.closed);
+  get("commitClosure").textContent = selected.closed ? "Issue closed" : "Close issue & reassess";
+
+  get("activity").replaceChildren(...selected.events.map(event => {
+    const item = document.createElement("li");
+    const time = document.createElement("span");
+    const description = document.createElement("div");
+    const title = document.createElement("strong");
+    time.className = "mono";
+    time.textContent = event.time;
+    title.textContent = event.title;
+    description.append(title, document.createTextNode(" · " + event.detail));
+    item.append(time, description);
+    return item;
+  }));
+}
+
+function reset() {
+  orders = structuredClone(initialOrders);
+  selectedId = shortageId;
+  demoTime = "10:00";
+  const audio = get("callAudio");
+  audio.pause();
+  audio.currentTime = 0;
+  render();
+}
+
+get("orderList").addEventListener("click", event => {
+  const button = event.target.closest("[data-order]");
+  if (!button) return;
+  selectedId = button.dataset.order;
+  render();
+  const selected = orders.find(order => order.id === selectedId);
+  announce(selected.id + " selected. " + states[selected.status].label + ".");
+});
+
+get("runCall").addEventListener("click", () => {
+  const order = selectedShortage();
+  if (!order || order.callLogged) return;
+  demoTime = "10:03";
+  order.callLogged = true;
+  order.explanation = "Supplier call CALL-042 gives an expected arrival of 10:15. The update is unverified. The ERP still shows 60 brackets allocated.";
+  order.next = "Wait for the goods receipt and a current allocation to this order line.";
+  order.events.unshift({ time: "10:03", title: "CALL-042 logged", detail: "Supplier expects delivery by 10:15. Unverified, so EX-042 remains open." });
+  render();
+  get("confirmReceipt").focus();
+  announce("Simulated supplier call logged. The shortage remains open.");
+});
+
+get("confirmReceipt").addEventListener("click", () => {
+  const order = selectedShortage();
+  if (!order || !order.callLogged || order.receipt || order.closed) return;
+  demoTime = "10:13";
+  order.receipt = true;
+  order.updated = "29 Nov · 10:13 ET";
+  order.headline = "Receipt and allocation available for review.";
+  order.explanation = "Stores recorded receipt GRN-940 for 40 brackets. The planner still needs to verify the receipt and that the current ERP allocation belongs to this order.";
+  order.next = "Verify the part and receipt quantity, then confirm 100 allocated to LO-2042 line 10.";
+  order.owner = "Production planner";
+  order.events.unshift({ time: "10:13", title: "GRN-940 and allocation records loaded", detail: "40 brackets received into Plant A. Planner verification is pending." });
+  render();
+  get("checkReceipt").focus();
+  announce("Receipt and allocation loaded. Both checks are required before closure.");
+});
+
+get("checkReceipt").addEventListener("change", event => {
+  const order = selectedShortage();
+  if (!order || order.closed) return;
+  order.receiptVerified = event.target.checked && fixture.receipt.part === fixture.part
+    && fixture.receipt.quantity >= fixture.required - fixture.shortage.allocated;
+  render();
+});
+
+get("allocation").addEventListener("change", event => {
+  const order = selectedShortage();
+  if (!order || order.closed) return;
+  order.allocationChoice = event.target.value;
+  order.allocationVerified = false;
+  order.allocationMessage = "";
+  render();
+});
+
+get("verifyAllocation").addEventListener("click", () => {
+  const order = selectedShortage();
+  const allocation = fixture.allocations.find(record => record.id === order?.allocationChoice);
+  if (!order || !allocation || order.closed) return;
+  order.allocationVerified = allocation.orderId === fixture.orderId && allocation.line === fixture.orderLine
+    && allocation.part === fixture.part && allocation.quantity >= fixture.required;
+  order.allocationMessage = order.allocationVerified
+    ? "Verified: " + allocation.quantity + " brackets allocated to " + fixture.orderId + " line " + fixture.orderLine + "."
+    : "Cannot verify: " + allocation.id + " belongs to " + allocation.orderId + ". The issue remains open.";
+  if (!order.allocationVerified) {
+    order.events.unshift({ time: "10:13", title: "Allocation verification refused", detail: order.allocationMessage });
+  }
+  render();
+  announce(order.allocationMessage);
+  if (order.allocationVerified) get(order.receiptVerified ? "commitClosure" : "checkReceipt").focus();
+});
+
+get("commitClosure").addEventListener("click", () => {
+  const order = selectedShortage();
+  if (!order || !order.receiptVerified || !order.allocationVerified || order.closed) return;
+  demoTime = "10:14";
+  order.closed = true;
+  order.status = "ok";
+  order.reading = 2;
+  order.updated = "29 Nov · 10:14 ET";
+  order.headline = "Material blocker cleared. Ready for release review.";
+  order.explanation = "GRN-940 proves the 40 arrived. ALLOC-941 proves all 100 are allocated to LO-2042 line 10. The planner closed EX-042 on both records.";
+  order.next = "Production planner verifies the schedule and authorizes release.";
+  order.events.unshift(
+    { time: "10:14", title: "ASF reading 2", detail: "On track. Prior reading flagged a shortage. New evidence supports release review." },
+    { time: "10:14", title: "EX-042 closed", detail: "Production planner verified GRN-940 and ALLOC-941 against LO-2042 line 10." }
+  );
+  render();
+  get("assessmentTitle").setAttribute("tabindex", "-1");
+  get("assessmentTitle").focus();
+  announce("Issue closed. ASF reading 2 marks the order on track. Production release still awaits planner review.");
+});
+
+get("reset").addEventListener("click", () => {
+  reset();
+  announce("Demo reset. Three sample orders restored.");
+});
+
+reset();
+
+{
+  const operatorStages = [
+    {
+      name: "Discover", title: "Find where the order stalls",
+      ai: "Summarizes the intake notes and ERP history into an order-to-delivery map. The first snapshot shows 60 of 100 brackets allocated.",
+      human: "Maya confirms the order, site, owner and shortage with the client’s production planner.",
+      asf: "Reading 1 · Order LO-2042, line 10, is 40 BRK-40 brackets short. Check the supplier’s expected arrival and verify what actually comes in.",
+      action: "Confirm the starting position", evidence: "D1 · ERP-413 · Maya confirmed 60 of 100 brackets allocated to LO-2042."
+    },
+    {
+      name: "Design", title: "Agree how the client will accept closure",
+      ai: "Drafts the exception rule, ownership and evidence checklist. It pulls the committed delivery date of 3 Dec from the sample order.",
+      human: "Maya reviews the checklist with the planner. The client accepts a shortage closure only when the receipt shows the missing 40 and a current allocation shows all 100 on the correct line.",
+      asf: "The target is now explicit. Keep EX-042 open until receipt and allocation both match. Production release remains a separate planner decision.",
+      action: "Accept the closure criteria", evidence: "D2 · PLAN-042 · Receipt, current allocation and planner sign-off agreed. Delivery target recorded as 3 Dec."
+    },
+    {
+      name: "Build", title: "Set up the supplier follow-up",
+      ai: "Drafts a voice script that asks for the missing quantity and estimated arrival, then prepares a call record for Maya’s review.",
+      human: "Maya approves the supplier contact, the script and which order details the voice agent may share.",
+      asf: "Recommend supplier follow-up. Treat the answer as an unverified update until the ERP evidence arrives.",
+      action: "Approve the follow-up script", evidence: "D3 · VOICE-042 · Maya approved the script and the fields it could share."
+    },
+    {
+      name: "Operate", title: "Ask the supplier for an update",
+      ai: "The simulated voice agent asks about the 40 missing brackets. The supplier expects them at Plant A by 10:15 ET, and the agent records that estimate in CALL-042.",
+      human: "Maya runs the approved follow-up and routes the estimate to the planner as unverified.",
+      asf: "EX-042 remains open. A supplier ETA guides the follow-up. The next evidence is a goods receipt and current allocation.",
+      action: "Log the simulated supplier call", evidence: "D4 · CALL-042 · Supplier estimated 10:15 ET. Maya routed the update as unverified."
+    },
+    {
+      name: "Manage", title: "Hand the decision to the client planner",
+      ai: "Summarizes the supplier update, loads the sample goods receipt and shows both candidate allocation records for review.",
+      human: "Maya checks the handoff with the planner and confirms the planner has approval authority. As the Leanova operator, Maya collects and checks the proof.",
+      asf: "Records are available for review. The current reading still flags the shortage until the planner decision and matched evidence are recorded.",
+      action: "Open the planner’s evidence review", evidence: "D5 · REVIEW-042 · Maya handed the proof to the planner for sign-off."
+    },
+    {
+      name: "Verify", title: "Approve the result, then reassess",
+      ai: "Checks the ERP part, quantity, site and recency, and whether the allocation is for LO-2042, line 10.",
+      human: "Maya verifies the receipt and selects the allocation for the correct line. Use the button to simulate the client planner’s approval of the closure.",
+      asf: "Awaiting proof and approval. The material gap stays open if either record is missing or the allocation belongs to a different line or order.",
+      action: "Record planner approval", evidence: "D6 · EX-042 · Planner accepted GRN-940 and ALLOC-941 for LO-2042, line 10. Prior ASF reading invalidated."
+    },
+    {
+      name: "Grow", title: "Verify delivery and decide what to repeat",
+      ai: "Compares the signed delivery receipt dated 3 Dec with the 3 Dec commitment. It drafts a one-order client summary and suggests tracking future shortages.",
+      human: "Maya matches the delivery receipt to LO-2042. The client sponsor approves the internal summary and decides whether to try the workflow on another line.",
+      asf: "Reading 2 cleared the shortage. The delivery receipt is separate proof of an on-time shipment received by the customer. Track more orders before estimating savings.",
+      action: "Accept the delivery outcome", evidence: "D7 · POD-2042 · Matched to LO-2042. Delivered on 3 Dec against the 3 Dec commitment. Internal summary accepted."
+    }
+  ];
+
+  const steps = operatorStages.map((stage, index) => {
+    const item = document.createElement("li");
+    const code = document.createElement("strong");
+    code.textContent = "D" + (index + 1);
+    const status = document.createElement("span");
+    status.textContent = stage.name;
+    item.append(code, status);
+    get("operatorSteps").append(item);
+    return { item, status };
+  });
+  const operatorProof = get("operatorProof");
+  const operatorReceipt = get("operatorReceipt");
+  const operatorAllocation = get("operatorAllocation");
+  const operatorFeedback = get("operatorFeedback");
+  const operatorAudio = get("operatorAudio");
+  const operatorTitle = get("operatorStage");
+  const operatorAction = get("operatorAction");
+  const operatorLog = get("operatorLog");
+
+  operatorAllocation.append(new Option("Choose an allocation record", ""), ...fixture.allocations.map(record =>
+    new Option(record.id + " · " + record.orderId + " · line " + record.line + " · " + record.quantity + " allocated", record.id)
+  ));
+
+  let stepIndex;
+  let closureState;
+  let completed;
+
+  function logEvidence(text) {
+    const item = document.createElement("li");
+    item.textContent = text;
+    operatorLog.append(item);
+  }
+
+  function showFeedback(message) {
+    operatorFeedback.textContent = message;
+  }
+
+  function renderOperator({ focus = false } = {}) {
+    const stage = operatorStages[stepIndex];
+    const review = stepIndex === 5;
+    const awaitingReassessment = review && closureState === "approved";
+    const readyForRelease = review && closureState === "reassessed";
+    steps.forEach(({ item, status }, index) => {
+      const done = completed || index < stepIndex;
+      item.toggleAttribute("data-done", done);
+      if (!completed && index === stepIndex) item.setAttribute("aria-current", "step");
+      else item.removeAttribute("aria-current");
+      status.textContent = operatorStages[index].name + (done ? " · Done" : "");
+    });
+    operatorTitle.textContent = completed ? "Delivery verified" : "D" + (stepIndex + 1) + " · " + stage.title;
+    get("operatorAi").textContent = stage.ai;
+    get("operatorHuman").textContent = completed
+      ? "Maya matched POD-2042 to the order. The client sponsor accepted the internal summary."
+      : readyForRelease
+        ? "Maya brings the updated production schedule to the client planner. The planner confirms the 3 Dec commitment still fits and authorizes release."
+        : awaitingReassessment ? "Planner approval is recorded against both matched ERP records." : stage.human;
+    get("operatorAsf").textContent = readyForRelease
+      ? "Reading 2 · All 100 brackets are allocated. The material gap is cleared. Next action is planner review and authorization of production release."
+      : awaitingReassessment
+        ? "Result recorded. Reading 1 is out of date. Run a fresh reading against the approved result."
+        : stage.asf;
+    operatorAction.textContent = readyForRelease ? "Record planner release" : awaitingReassessment ? "Run ASF reading 2" : stage.action;
+    operatorAction.hidden = completed;
+    operatorProof.hidden = !review || closureState !== "open";
+    operatorAudio.hidden = stepIndex !== 3;
+    if (operatorAudio.hidden) operatorAudio.pause();
+    showFeedback("");
+    if (focus) operatorTitle.focus();
+  }
+
+  function resetOperator() {
+    stepIndex = 0;
+    closureState = "open";
+    completed = false;
+    operatorReceipt.checked = false;
+    operatorAllocation.value = "";
+    operatorAudio.currentTime = 0;
+    operatorLog.replaceChildren();
+    renderOperator();
+  }
+
+  operatorProof.addEventListener("change", () => showFeedback(""));
+  operatorAction.addEventListener("click", () => {
+    if (completed) return;
+    const stage = operatorStages[stepIndex];
+    if (stepIndex === 5 && closureState === "open") {
+      const allocation = fixture.allocations.find(record => record.id === operatorAllocation.value);
+      const receipt = fixture.receipt;
+      if (!operatorReceipt.checked || !allocation) {
+        showFeedback("Verify the goods receipt and select an allocation record before recording approval.");
+        return;
+      }
+      const receiptMatches = receipt.part === fixture.part && receipt.site === "Plant A"
+        && receipt.quantity >= fixture.required - fixture.shortage.allocated;
+      const allocationMatches = allocation.orderId === fixture.orderId && allocation.line === fixture.orderLine
+        && allocation.part === fixture.part && allocation.quantity >= fixture.required
+        && Date.parse(allocation.at) >= Date.parse(receipt.at);
+      if (!receiptMatches || !allocationMatches) {
+        showFeedback("The records do not prove material readiness for LO-2042, line 10. EX-042 stays open.");
+        return;
+      }
+      logEvidence(stage.evidence);
+      closureState = "approved";
+      renderOperator({ focus: true });
+      return;
+    }
+
+    if (stepIndex === 5 && closureState === "approved") {
+      logEvidence("D6 · ASF reading 2 · 100 of 100 allocated. Material gap cleared. Next action: planner reviews the schedule and authorizes release.");
+      closureState = "reassessed";
+      renderOperator({ focus: true });
+      return;
+    }
+    if (stepIndex === 5) {
+      logEvidence("D6 · REL-042 · Planner confirmed the production slot and authorized release.");
+    } else {
+      logEvidence(stage.evidence);
+    }
+    if (stepIndex === operatorStages.length - 1) completed = true;
+    else stepIndex += 1;
+    renderOperator({ focus: true });
+  });
+
+  get("reset").addEventListener("click", () => {
+    resetOperator();
+    announce("Demo reset. The operator walkthrough and three sample orders were restored.");
+  });
+  resetOperator();
+}
+</script>
+</body>
+</html>

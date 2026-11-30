@@ -56,6 +56,7 @@
     ['about', 'about.html', 'About us'],
     ['services', 'services.html', 'Services'],
     ['lean', 'lean-consultants-hyderabad.html', 'Lean consulting'],
+    ['diagnostic', 'order-to-delivery-diagnostic.html', 'Diagnostic'],
     ['agents', 'ai-agents-microsoft-foundry.html', 'AI agents'],
     ['asf', 'asf.html', 'ASF\u2122'],
     ['work', 'work.html', 'Our work'],
@@ -89,7 +90,7 @@
       '<div class="social"><a href="' + LI + '" target="_blank" rel="noopener" aria-label="Leanova on LinkedIn (opens in a new tab)">' + icon('linkedin') + '</a>' +
       '<a href="' + IG + '" target="_blank" rel="noopener" aria-label="Leanova on Instagram (opens in a new tab)">' + icon('instagram') + '</a></div></div>' +
       '<div><h2>Company</h2><ul><li><a href="./">Home</a></li><li><a href="founder.html">Founder</a></li><li><a href="about.html">About us</a></li><li><a href="work.html#capabilities">Capabilities</a></li><li><a href="asf.html">ASF\u2122 Analysis Engine</a></li><li><a href="work.html">Our work</a></li><li><a href="work.html#studio">HKAIVERSE Capability Studio</a></li><li><a href="industries.html">Industries</a></li><li><a href="work.html#ventures">Related ventures</a></li><li><a href="contact.html">Contact</a></li></ul></div>' +
-      '<div><h2>Services</h2><ul><li><a href="services.html#automation">Automation &amp; AI</a></li><li><a href="services.html#workflow">Workflow automation</a></li><li><a href="services.html#agents">AI agents &amp; assistants</a></li><li><a href="ai-agents-microsoft-foundry.html">AI agents on Microsoft Foundry</a></li><li><a href="services.html#websites">Websites &amp; software</a></li><li><a href="services.html#website">Website development</a></li><li><a href="services.html#operations">Operations &amp; people</a></li><li><a href="lean-consultants-hyderabad.html">Lean consulting</a></li><li><a href="services.html#asf-framework">ASF™ framework</a></li></ul></div>' +
+      '<div><h2>Services</h2><ul><li><a href="services.html#automation">Automation &amp; AI</a></li><li><a href="order-to-delivery-diagnostic.html">Order-to-Delivery Diagnostic</a></li><li><a href="services.html#workflow">Workflow automation</a></li><li><a href="services.html#agents">AI agents &amp; assistants</a></li><li><a href="ai-agents-microsoft-foundry.html">AI agents on Microsoft Foundry</a></li><li><a href="services.html#websites">Websites &amp; software</a></li><li><a href="services.html#website">Website development</a></li><li><a href="services.html#operations">Operations &amp; people</a></li><li><a href="lean-consultants-hyderabad.html">Lean consulting</a></li><li><a href="services.html#asf-framework">ASF™ framework</a></li></ul></div>' +
       '<div><h2>Contact</h2><address><b>LEANOVA OPEX SOLUTIONS PRIVATE LIMITED</b><br>Registered office: H.No. 5-12/424 B, Road No. 2, Near Sai Baba Temple, Ameenpur, Hyderabad \u2013 502032, Telangana, India.<br>CIN: U62099TS2026PTC221079</address>' +
       '<ul style="margin-top:12px"><li><a href="mailto:' + EMAIL + '">' + EMAIL + '</a></li><li><a href="tel:' + TEL + '">' + PHONE + '</a></li></ul></div>' +
       '</div><div class="foot-base"><span>\u00a9 ' + new Date().getFullYear() + ' Leanova Opex Solutions Private Limited. All rights reserved.</span>' +
@@ -124,5 +125,11 @@
   });
 
   /* Site assistant: chat + ElevenLabs voice agent (see assistant.js). */
-  var as = document.createElement('script'); as.src = 'assistant.js?v=9'; as.defer = true; document.body.appendChild(as);
+  var assistantCss = document.createElement('link');
+  assistantCss.rel = 'stylesheet';
+  assistantCss.href = 'assistant.css?v=1';
+  document.head.appendChild(assistantCss);
+  var assistant = document.createElement('script');
+  assistant.src = 'assistant.js?v=10';
+  document.body.appendChild(assistant);
 })();
