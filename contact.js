@@ -2,6 +2,35 @@
   /* FormSubmit: no key needed. The first message triggers a one-time "Activate" email to this inbox. */
   var ENDPOINT = 'https://formsubmit.co/ajax/info@leanovaopexsolutions.com';
 
+  /* Copy of each enquiry for Leanova's CRM (Dynamics 365, flow "Leanova - Website enquiries to leads").
+     Best effort only: the email above stays the record of truth, and a CRM failure never blocks
+     or changes what the visitor sees. Sent as text/plain so the browser makes no CORS preflight.
+     The URL is a Power Automate trigger link; if it is ever abused, regenerate it in the flow and
+     update it here. */
+  var CRM_ENDPOINT = 'https://a00bd7921a63e96ea26ac3901d4af4.de.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/29/workflows/a1f2191572644e0686a1002d975dfe2b/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Vq0uhPvaghh6GpUWNzm3X1La8CboLjLR9-nuHYHgTcE';
+
+  /* Where the visitor came from: ?utm_source=... (e.g. the LinkedIn Page button) or the referring site. */
+  function leadSource() {
+    var m = /[?&]utm_source=([^&#]+)/.exec(location.search);
+    if (m) return decodeURIComponent(m[1]).toLowerCase().slice(0, 40);
+    var ref = document.referrer || '';
+    if (/linkedin\.com/i.test(ref)) return 'linkedin';
+    if (/(facebook|instagram)\.com/i.test(ref)) return 'meta';
+    return 'website';
+  }
+  var SOURCE = leadSource();
+
+  function sendToCrm(payload) {
+    try {
+      fetch(CRM_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(function (err) { console.warn('[Leanova contact] CRM copy not sent', err); });
+    } catch (err) { console.warn('[Leanova contact] CRM copy not sent', err); }
+  }
+
   var $ = function (id) { return document.getElementById(id); };
   var form = $('enq');
   if (!form) return;
@@ -82,6 +111,25 @@
       data['Organisation size'] = $('size').value;
     }
     Object.keys(data).forEach(function (k) { if (data[k] === '') delete data[k]; });
+
+    var crmMessage = $('msg').value.trim();
+    if (mode === 'project') {
+      if ($('timeline').value) crmMessage += '\n\nPreferred timeline: ' + $('timeline').value;
+      if ($('size').value) crmMessage += '\nOrganisation size: ' + $('size').value;
+    }
+    sendToCrm({
+      type: mode,
+      name: name,
+      email: email,
+      org: org,
+      country: $('country').value.trim(),
+      phone: $('phone').value.trim(),
+      services: picked,
+      message: crmMessage,
+      source: SOURCE,
+      page: location.pathname + location.search,
+      hp: ''
+    });
 
     sending = true;
     var btn = $('submit-btn');
