@@ -137,12 +137,21 @@
   var reviewMode = SCRIPT && SCRIPT.hasAttribute('data-local-review');
   var project = 'contact.html#project';
   var privacy = 'https://leanovaopexsolutions.com/privacy.html#assistant';
-  var launcher = document.createElement('button');
-  launcher.type = 'button';
-  launcher.className = 'la-launch';
-  launcher.setAttribute('aria-haspopup', 'dialog');
-  launcher.setAttribute('aria-controls', 'la-assistant');
-  launcher.innerHTML = ic('chat') + '<span>Ask Leanova</span>';
+  /* Two separate launchers, stacked bottom-right: voice above, chat below. */
+  var dock = document.createElement('div');
+  dock.className = 'la-dock';
+  function makeLauncher(mode, icon, label) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'la-launch' + (mode === 'voice' ? ' la-launch-voice' : '');
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-controls', 'la-assistant');
+    b.innerHTML = ic(icon) + '<span>' + label + '</span>';
+    dock.appendChild(b);
+    return b;
+  }
+  var voiceLauncher = makeLauncher('voice', 'mic', 'Talk to us');
+  var chatLauncher = makeLauncher('chat', 'chat', 'Chat with us');
 
   var panel = document.createElement('dialog');
   panel.className = 'la-panel';
@@ -151,13 +160,9 @@
   panel.innerHTML = [
     '<header class="la-head">',
     '<img src="' + LOGO + '" alt="" width="42" height="42">',
-    '<div><h2 id="la-title">Leanova assistant</h2><p>AI help with services and enquiries</p></div>',
+    '<div><h2 id="la-title">Chat with Leanova</h2><p id="la-sub">Typed answers about services and enquiries</p></div>',
     '<button type="button" class="la-x" aria-label="Close assistant">&times;</button>',
     '</header>',
-    '<nav class="la-modes" aria-label="Conversation mode">',
-    '<button type="button" data-la-mode="chat" aria-controls="la-v-chat" aria-pressed="true">' + ic('chat') + 'Text chat</button>',
-    '<button type="button" data-la-mode="voice" aria-controls="la-v-voice" aria-pressed="false">' + ic('mic') + 'Voice call</button>',
-    '</nav>',
     '<section class="la-view" id="la-v-chat" aria-label="Text chat">',
     '<div class="la-chat-body">',
     '<div class="la-log" id="la-log" role="log" aria-label="Chat messages"></div>',
@@ -182,11 +187,10 @@
     '</section>',
     '<footer class="la-foot"><a href="' + project + '">Request a discovery call <span aria-hidden="true">&rarr;</span></a><a href="tel:' + TEL + '">Call the team</a></footer>'
   ].join('');
-  document.body.append(launcher, panel);
+  document.body.append(dock, panel);
 
   var $ = function (id) { return document.getElementById(id); };
   var log = $('la-log'), form = $('la-form'), inp = $('la-in'), send = $('la-send');
-  var buttons = Array.from(panel.querySelectorAll('[data-la-mode]'));
   var openWhich = 'chat', returnFocus = null;
 
   function openPanel(which, trigger) {
@@ -195,20 +199,17 @@
     openWhich = which;
     $('la-v-chat').hidden = which !== 'chat';
     $('la-v-voice').hidden = which !== 'voice';
-    buttons.forEach(function (button) {
-      button.setAttribute('aria-pressed', String(button.dataset.laMode === which));
-    });
+    $('la-title').textContent = which === 'voice' ? 'Talk to Leanova' : 'Chat with Leanova';
+    $('la-sub').textContent = which === 'voice' ? 'Voice call with our AI assistant' : 'Typed answers about services and enquiries';
     if (!panel.open) {
       returnFocus = trigger || document.activeElement;
       panel.showModal();
-      buttons.find(function (button) { return button.dataset.laMode === which; }).focus();
+      (which === 'voice' ? $('la-vbtn') : inp).focus();
     }
   }
 
-  launcher.addEventListener('click', function () { openPanel(openWhich, launcher); });
-  buttons.forEach(function (button) {
-    button.addEventListener('click', function () { openPanel(button.dataset.laMode); });
-  });
+  voiceLauncher.addEventListener('click', function () { openPanel('voice', voiceLauncher); });
+  chatLauncher.addEventListener('click', function () { openPanel('chat', chatLauncher); });
   panel.querySelector('.la-x').addEventListener('click', function () { panel.close(); });
   panel.addEventListener('close', function () {
     stopVoice();
@@ -392,7 +393,7 @@
           vbtn.className = 'la-vbtn end'; vbtn.innerHTML = 'End call'; vbtn.disabled = false;
           armSilence();
         },
-        onDisconnect: function () { if (!current()) return; clearSilence(); convo = null; connecting = false; setIdle('Call ended', 'Start again any time, or switch to chat.'); },
+        onDisconnect: function () { if (!current()) return; clearSilence(); convo = null; connecting = false; setIdle('Call ended', 'Start again any time, or close this and use Chat with us.'); },
         onModeChange: function (m) {
           if (!current()) return;
           var speaking = m && m.mode === 'speaking';
@@ -431,7 +432,7 @@
     attempt++;
     var c = convo; convo = null; connecting = false;
     stopSession(c);
-    if (hadCall) setIdle(msg || (reviewMode ? 'Sample ended' : 'Call ended'), 'Start again or switch to text chat.');
+    if (hadCall) setIdle(msg || (reviewMode ? 'Sample ended' : 'Call ended'), 'Start again any time, or close this and use Chat with us.');
   }
   vbtn.addEventListener('click', function () {
     if (sampleActive) stopVoice('Sample ended');
