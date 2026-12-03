@@ -20,11 +20,17 @@
   stroke-linejoin: round;
   stroke-width: 1.8;
 }
-.la-launch {
+.la-dock {
   position: fixed;
   z-index: 70;
   right: max(20px, env(safe-area-inset-right));
   bottom: max(20px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: .6rem;
+}
+.la-launch {
   display: inline-flex;
   align-items: center;
   gap: .6rem;
@@ -36,6 +42,13 @@
   box-shadow: 0 8px 28px #0007;
 }
 .la-launch:hover, .la-launch:active { background: var(--gold-2); }
+.la-launch-voice {
+  border-color: var(--gold);
+  background: var(--bg-2);
+  color: var(--text);
+}
+.la-launch-voice .la-ic { color: var(--gold-2); }
+.la-launch-voice:hover, .la-launch-voice:active { background: var(--card-2); }
 
 .la-panel {
   position: fixed;
@@ -87,33 +100,6 @@
   font-size: 1.4rem;
 }
 
-.la-modes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: .4rem;
-  margin: 0 1rem .65rem;
-  padding: .3rem;
-  border: 1px solid var(--line);
-  border-radius: .8rem;
-  background: var(--bg);
-}
-.la-modes button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: .48rem;
-  padding-inline: .3rem;
-  border: 1px solid transparent;
-  border-radius: .57rem;
-  background: transparent;
-  color: var(--body);
-  font-size: .9rem;
-}
-.la-modes button[aria-pressed="true"] {
-  border-color: var(--line-2);
-  color: var(--gold-2);
-  background: var(--card-2);
-}
 
 .la-view { display: flex; flex: 1; min-height: 0; flex-direction: column; }
 .la-chat-body, .la-voice {
@@ -242,7 +228,7 @@
     padding-bottom: env(safe-area-inset-bottom);
     border-radius: 1rem 1rem 0 0;
   }
-  .la-launch {
+  .la-dock {
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
   }
@@ -250,7 +236,6 @@
 
 @media (max-height: 460px) {
   .la-head { padding-block: .4rem; }
-  .la-modes { margin-bottom: .25rem; padding: .2rem; }
   .la-chat-body { display: block; }
   .la-chips { padding-top: .5rem; }
   .la-voice, .la-chat-body { padding-bottom: .45rem; }

@@ -127,9 +127,9 @@
   /* Site assistant: chat + ElevenLabs voice agent (see assistant.js). */
   var assistantCss = document.createElement('link');
   assistantCss.rel = 'stylesheet';
-  assistantCss.href = 'assistant.css?v=1';
+  assistantCss.href = 'assistant.css?v=2';
   document.head.appendChild(assistantCss);
   var assistant = document.createElement('script');
-  assistant.src = 'assistant.js?v=10';
+  assistant.src = 'assistant.js?v=11';
   document.body.appendChild(assistant);
 })();
