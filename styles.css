@@ -701,3 +701,17 @@ ul.ev li i{grid-column:2;font-style:normal;font-size:12.5px;color:var(--muted)}
 .built-tags{display:flex;flex-wrap:wrap;gap:6px;padding-top:3px}
 .built-tags .tag{color:var(--body)}
 @media (max-width:900px){.ag-flow .ag-node+.ag-node::before,.ag-foundry .ag-node::before{background:rgba(214,176,100,.55)}}
+
+/* AI Receptionist page */
+.rcp-mock .mock-body{gap:10px}
+.rcp-call{display:grid;gap:4px;padding:11px 13px;border:1px solid var(--line);border-radius:8px;background:var(--bg-2)}
+.rcp-call-top{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px;color:var(--muted)}
+.rcp-call-top>span{display:flex;align-items:center;gap:8px;min-width:0}
+.rcp-call-top .ic{width:16px;height:16px}
+.rcp-call-top .st{font-style:normal}
+.rcp-call p{color:var(--text);font-size:14.5px;line-height:1.45}
+.rcp-call small{font-size:12.5px;color:var(--gold-2)}
+.rcp-tags{margin-top:30px;display:grid;gap:12px}
+.rcp-lab{font:600 11.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.rcp-tags .tag{color:var(--body);font-size:12.5px;padding:5px 11px}
+.rcp-faq{max-width:860px;border-top:1px solid var(--line)}
