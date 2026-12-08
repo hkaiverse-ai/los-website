@@ -20,15 +20,21 @@
   }
   var SOURCE = leadSource();
 
+  /* Resolves true when the flow accepted the enquiry (HTTP 2xx), false otherwise; never rejects.
+     The flow allows any origin, so the status is readable. If the email service is down, a
+     CRM acceptance alone still counts as delivered (see the submit handler). */
   function sendToCrm(payload) {
     try {
-      fetch(CRM_ENDPOINT, {
+      return fetch(CRM_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
         body: JSON.stringify(payload),
         keepalive: true
-      }).catch(function (err) { console.warn('[Leanova contact] CRM copy not sent', err); });
-    } catch (err) { console.warn('[Leanova contact] CRM copy not sent', err); }
+      }).then(function (r) {
+        if (!r.ok) console.warn('[Leanova contact] CRM copy refused: HTTP ' + r.status);
+        return r.ok;
+      }, function (err) { console.warn('[Leanova contact] CRM copy not sent', err); return false; });
+    } catch (err) { console.warn('[Leanova contact] CRM copy not sent', err); return Promise.resolve(false); }
   }
 
   var $ = function (id) { return document.getElementById(id); };
@@ -117,7 +123,7 @@
       if ($('timeline').value) crmMessage += '\n\nPreferred timeline: ' + $('timeline').value;
       if ($('size').value) crmMessage += '\nOrganisation size: ' + $('size').value;
     }
-    sendToCrm({
+    var crmSent = sendToCrm({
       type: mode,
       name: name,
       email: email,
@@ -162,6 +168,11 @@
         if (!r.ok || !res || String(res.success) !== 'true') throw new Error((res && res.message) || ('HTTP ' + r.status));
         return res;
       });
+    }).catch(function (err) {
+      /* Email service failed or is down (e.g. FormSubmit returning 521). The enquiry
+         still reached us if the CRM flow accepted it, so only fail when both failed. */
+      console.warn('[Leanova contact] email copy not sent', err);
+      return crmSent.then(function (ok) { if (!ok) throw err; });
     }).then(function () {
       $('done-name').textContent = ', ' + name.split(' ')[0];
       if (editedSinceSend()) {
