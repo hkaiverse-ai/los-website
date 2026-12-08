@@ -1,6 +1,8 @@
 (function () {
-  /* FormSubmit: no key needed. The first message triggers a one-time "Activate" email to this inbox. */
-  var ENDPOINT = 'https://formsubmit.co/ajax/info@leanovaopexsolutions.com';
+  /* Web3Forms emails each enquiry to info@leanovaopexsolutions.com (the inbox the access key was
+     created for). The key is meant to be public in page code; it can only send to that inbox. */
+  var ENDPOINT = 'https://api.web3forms.com/submit';
+  var WEB3FORMS_KEY = 'da072c00-0f8b-44dd-a0e5-121f7a016a1e';
 
   /* Copy of each enquiry for Leanova's CRM (Dynamics 365, flow "Leanova - Website enquiries to leads").
      Best effort only: the email above stays the record of truth, and a CRM failure never blocks
@@ -98,10 +100,9 @@
     var name = $('name').value.trim(), email = $('email').value.trim(), org = $('org').value.trim();
     var picked = services();
     var data = {
-      _subject: (mode === 'experts' ? 'Website enquiry: ' : 'Website project enquiry: ') + picked.join(', ') + (org ? ' (' + org + ')' : ''),
-      _template: 'table',
-      _captcha: 'false',
-      _honey: $('botcheck').checked ? 'bot' : '',
+      access_key: WEB3FORMS_KEY,
+      subject: (mode === 'experts' ? 'Website enquiry: ' : 'Website project enquiry: ') + picked.join(', ') + (org ? ' (' + org + ')' : ''),
+      from_name: 'Leanova website',
       email: email,
       'Enquiry type': mode === 'experts' ? 'Talk to our experts' : 'Discuss your project',
       'Services': picked.join(', '),
@@ -162,14 +163,13 @@
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (res) {
-        /* Success only when the HTTP status is OK AND FormSubmit confirms it.
-           FormSubmit answers 200 with success:"false" for problems such as an
-           inbox that has not been activated yet, so the status alone is not enough. */
+        /* Success only when the HTTP status is OK AND Web3Forms confirms it
+           with success:true; the status alone is not enough. */
         if (!r.ok || !res || String(res.success) !== 'true') throw new Error((res && res.message) || ('HTTP ' + r.status));
         return res;
       });
     }).catch(function (err) {
-      /* Email service failed or is down (e.g. FormSubmit returning 521). The enquiry
+      /* Email service failed or is down (e.g. Web3Forms unreachable). The enquiry
          still reached us if the CRM flow accepted it, so only fail when both failed. */
       console.warn('[Leanova contact] email copy not sent', err);
       return crmSent.then(function (ok) { if (!ok) throw err; });
