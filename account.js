@@ -22,6 +22,7 @@
       $('acct-who').innerHTML = '<p class="acct-name">' + esc(a.user.name || 'Signed in') + '</p><p class="small muted">' + esc(a.user.email) + '</p>';
       $('acct-body').hidden = false;
       render(a);
+      passwordForm(a);
     });
   }
 
@@ -30,7 +31,7 @@
     rows.innerHTML = (a.signIn || []).map(function (p) {
       var on = connected.indexOf(p.key) >= 0;
       return '<li><span class="idp-name">' + (LOGO[p.key] || '') + esc(p.label) + '</span>' +
-        (on ? '<span class="idp-state">Connected</span>' + (connected.length > 1 ? '<button class="btn btn-line btn-sm" type="button" data-off="' + p.key + '">Disconnect</button>' : '')
+        (on ? '<span class="idp-state">Connected</span>' + (connected.length > 1 || a.hasPassword ? '<button class="btn btn-line btn-sm" type="button" data-off="' + p.key + '">Disconnect</button>' : '')
             : '<a class="btn btn-line btn-sm" href="/auth/' + p.key + '/start?link=1">Connect</a>') + '</li>';
     }).join('');
     Array.prototype.forEach.call(rows.querySelectorAll('[data-off]'), function (b) {
@@ -40,6 +41,23 @@
           .then(function (d) { a.connected = d.connected; show('acct-ok', ''); render(a); }, function (e) { b.disabled = false; show('acct-error', e.message); });
       });
     });
+  }
+
+  function passwordForm(a) {
+    var form = $('pw-form');
+    $('pw-current-wrap').hidden = !a.hasPassword;
+    $('pw-state').textContent = a.hasPassword
+      ? 'You can sign in with your email and password. Changing it signs you out on your other devices.'
+      : 'You have no password yet. Add one to also sign in with your email and password.';
+    $('pw-save').textContent = a.hasPassword ? 'Change password' : 'Add password';
+    form.onsubmit = function (e) {
+      e.preventDefault();
+      var b = $('pw-save'); b.disabled = true;
+      post('/api/auth/password', { current: form.current.value, password: form.password.value })
+        .then(function () { form.reset(); a.hasPassword = true; passwordForm(a); show('acct-error', ''); show('acct-ok', 'Your password is saved.'); },
+              function (err) { show('acct-ok', ''); show('acct-error', err.message); })
+        .then(function () { b.disabled = false; });
+    };
   }
 
   var out = $('acct-signout');

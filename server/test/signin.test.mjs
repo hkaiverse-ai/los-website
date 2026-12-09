@@ -75,7 +75,7 @@ function appEnv(port, extra = {}) {
   const at = pre => `http://127.0.0.1:${idpPort}/${pre}`;
   return {
     ...process.env, NODE_ENV: 'test', PORT: String(port), HOST: '127.0.0.1', DB_FILE: path.join(TMP, `accounts-${port}.json`),
-    SITE_TEST_NO_RATE_LIMIT: '1', SESSION_SECRET: 'test-secret-that-is-long-enough-0123456789',
+    SITE_TEST_NO_RATE_LIMIT: '1', MAIL_OUTBOX: path.join(TMP, `mail-${port}.jsonl`), SESSION_SECRET: 'test-secret-that-is-long-enough-0123456789',
     GOOGLE_ISSUER: at('google'), GOOGLE_CLIENT_ID: CLIENT.google, GOOGLE_CLIENT_SECRET: SECRET.google, GOOGLE_BLOCKED_CLIENT_IDS: OTHER_PRODUCT,
     MICROSOFT_ISSUER: at('ms'), MICROSOFT_CLIENT_ID: CLIENT.microsoft, MICROSOFT_CLIENT_SECRET: SECRET.microsoft,
     MICROSOFT_ALLOWED_TENANTS: TENANT, MICROSOFT_BLOCKED_CLIENT_IDS: OTHER_PRODUCT, OIDC_ISSUER: '', OIDC_CLIENT_ID: '',
@@ -331,4 +331,156 @@ test('with no provider settings, sign-in is simply off and the website works as 
   assert.deepEqual((await b.me()).signIn, []);
   assert.equal((await b.go('/auth/google/start')).headers.get('location'), '/');
   assert.equal((await fetch(off + '/contact.html')).status, 200);
+});
+
+// ---------- email + password ----------
+const outbox = (o = origin) => {
+  const f = path.join(TMP, `mail-${new URL(o).port}.jsonl`);
+  return fs.existsSync(f) ? fs.readFileSync(f, 'utf8').trim().split('\n').filter(Boolean).map(l => JSON.parse(l)) : [];
+};
+const lastMailTo = (to, o) => outbox(o).filter(m => m.to === to).pop();
+const codeIn = m => (m.text.match(/\b(\d{6})\b/) || [])[1];
+async function signUp(b, email, password = 'a-good-password-1', name = 'Pass Word', remember = true) {
+  const r = await b.post('/api/auth/signup', { name, email, password, remember });
+  assert.equal(r.status, 200, JSON.stringify(r.data));
+  const code = codeIn(lastMailTo(email));
+  assert.ok(code, 'a 6-digit code was emailed');
+  return b.post('/api/auth/signup/verify', { email, code, remember });
+}
+
+test('email sign-up: the code is emailed, a wrong code is refused, the right one creates the account and signs in', async () => {
+  assert.equal((await new Browser().me()).emailSignIn, true);
+  const b = new Browser();
+  const r = await b.post('/api/auth/signup', { name: 'New Person', email: 'New.Person@QA.test', password: 'a-good-password-1' });
+  assert.deepEqual(r.data, { ok: true, step: 'verify' });
+  const mail = lastMailTo('new.person@qa.test');
+  assert.match(mail.subject, /sign-up code/);
+  const code = codeIn(mail);
+  const wrong = code === '000000' ? '111111' : '000000';
+  assert.equal((await b.post('/api/auth/signup/verify', { email: 'new.person@qa.test', code: wrong })).status, 400);
+  assert.equal((await b.me()).user, null, 'no account before the right code');
+  const ok = await b.post('/api/auth/signup/verify', { email: 'new.person@qa.test', code });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  const me = await b.me();
+  assert.deepEqual(me.user, { name: 'New Person', email: 'new.person@qa.test' });
+  assert.equal(me.hasPassword, true);
+  assert.equal((await b.post('/api/auth/signup/verify', { email: 'new.person@qa.test', code })).status, 400, 'a code works once');
+});
+
+test('a sign-up code stops working after 5 wrong tries', async () => {
+  const b = new Browser(), email = 'five.tries@qa.test';
+  await b.post('/api/auth/signup', { name: 'F', email, password: 'a-good-password-1' });
+  const code = codeIn(lastMailTo(email)), wrong = code === '000000' ? '111111' : '000000';
+  for (let i = 0; i < 5; i++) await b.post('/api/auth/signup/verify', { email, code: wrong });
+  assert.equal((await b.post('/api/auth/signup/verify', { email, code })).status, 400);
+  assert.equal((await b.me()).user, null);
+});
+
+test('weak passwords and bad emails are refused at sign-up', async () => {
+  const b = new Browser();
+  for (const [body, field] of [[{ name: 'A', email: 'a@qa.test', password: 'short' }, 'password'], [{ name: 'A', email: 'a@qa.test', password: 'password123' }, 'password'],
+    [{ name: 'A', email: 'not-an-email', password: 'a-good-password-1' }, 'email'], [{ name: '', email: 'a@qa.test', password: 'a-good-password-1' }, 'name']]) {
+    const r = await b.post('/api/auth/signup', body);
+    assert.equal(r.status, 400); assert.equal(r.data.field, field);
+  }
+});
+
+test('signing in with email and password; "Remember for 30 days" decides how long it lasts', async () => {
+  await signUp(new Browser(), 'login.person@qa.test', 'login-password-9');
+  const bad = await new Browser().post('/api/auth/login', { email: 'login.person@qa.test', password: 'nope-nope-nope' });
+  assert.equal(bad.status, 400); assert.match(bad.data.error, /Wrong email or password/);
+  const unknown = await new Browser().post('/api/auth/login', { email: 'nobody@qa.test', password: 'nope-nope-nope' });
+  assert.equal(unknown.data.error, bad.data.error, 'unknown emails get the same answer');
+  for (const [remember, cookie] of [[true, /Max-Age=2592000/], [false, /^(?!.*Max-Age)/]]) {
+    const b = new Browser();
+    const r = await b.go('/api/auth/login', { method: 'POST', body: JSON.stringify({ email: 'LOGIN.person@qa.test', password: 'login-password-9', remember }), headers: { 'content-type': 'application/json' } });
+    assert.equal(r.status, 200);
+    assert.match(r.headers.getSetCookie().find(c => c.startsWith('leanova_session=')), cookie, `remember=${remember}`);
+    assert.equal((await b.me()).user.email, 'login.person@qa.test');
+  }
+});
+
+test('sign-up with an email that already has an account reveals nothing and creates nothing', async () => {
+  const b = new Browser();
+  const r = await b.post('/api/auth/signup', { name: 'Intruder', email: 'login.person@qa.test', password: 'other-password-1' });
+  assert.deepEqual(r.data, { ok: true, step: 'verify' }, 'same answer as a new email');
+  const m = lastMailTo('login.person@qa.test');
+  assert.match(m.subject, /already have a Leanova account/);
+  assert.equal(codeIn(m), undefined, 'no code is sent');
+  assert.equal((await new Browser().post('/api/auth/login', { email: 'login.person@qa.test', password: 'other-password-1' })).status, 400, 'the password did not change');
+});
+
+test('Google with the same email as a password account is refused; the owner connects Google after signing in', async () => {
+  const owner = new Browser();
+  await signUp(owner, 'pw.owner@qa.test', 'owner-password-1');
+  const stranger = new Browser();
+  nextUser = { sub: 'g-pw-owner', email: 'pw.owner@qa.test', name: 'Owner' }; nextToken = {};
+  assert.match(await stranger.signIn('google'), /signin_error=.*already exists/);
+  assert.equal((await stranger.me()).user, null);
+  assert.equal(await owner.signIn('google', '?link=1'), '/account.html?connected=google');
+  const viaGoogle = new Browser();
+  assert.equal(await viaGoogle.signIn('google'), '/');
+  assert.equal((await viaGoogle.me()).user.email, 'pw.owner@qa.test');
+  // with a password, the only connected provider can be disconnected
+  assert.equal((await owner.post('/api/auth/disconnect', { provider: 'google' })).status, 200);
+});
+
+test('forgot password: a one-time link resets the password and signs in; the old password stops working', async () => {
+  await signUp(new Browser(), 'forgot.me@qa.test', 'old-password-1');
+  const r = await new Browser().post('/api/auth/forgot', { email: 'forgot.me@qa.test' });
+  assert.deepEqual(r.data, { ok: true });
+  const m = lastMailTo('forgot.me@qa.test');
+  assert.match(m.subject, /Reset your Leanova password/);
+  const token = (m.text.match(/\/\?reset=([A-Za-z0-9_-]+)/) || [])[1];
+  assert.ok(token);
+  const b = new Browser();
+  assert.equal((await b.post('/api/auth/reset', { token, password: 'short' })).status, 400);
+  // a weak password does not use up the link
+  const ok = await b.post('/api/auth/reset', { token, password: 'brand-new-password-2' });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  assert.equal((await b.me()).user.email, 'forgot.me@qa.test');
+  assert.equal((await new Browser().post('/api/auth/reset', { token, password: 'another-password-3' })).status, 400, 'the link works once');
+  assert.equal((await new Browser().post('/api/auth/login', { email: 'forgot.me@qa.test', password: 'old-password-1' })).status, 400);
+  assert.equal((await new Browser().post('/api/auth/login', { email: 'forgot.me@qa.test', password: 'brand-new-password-2' })).status, 200);
+  assert.deepEqual((await new Browser().post('/api/auth/forgot', { email: 'nobody.here@qa.test' })).data, { ok: true }, 'unknown emails get the same answer');
+  assert.equal(lastMailTo('nobody.here@qa.test'), undefined);
+});
+
+test('forgot password on a Google-only account sends no reset link (that would join by email)', async () => {
+  // visitor.google@qa.test was created with Google only
+  await new Browser().post('/api/auth/forgot', { email: 'visitor.google@qa.test' });
+  const m = lastMailTo('visitor.google@qa.test');
+  assert.match(m.text, /has no password/);
+  assert.doesNotMatch(m.text, /reset=/);
+});
+
+test('changing a password needs the current one; a Google account can add one while signed in', async () => {
+  const b = new Browser();
+  await signUp(b, 'change.pw@qa.test', 'first-password-1');
+  assert.equal((await b.post('/api/auth/password', { current: 'wrong-one-123', password: 'second-password-2' })).status, 400);
+  assert.equal((await b.post('/api/auth/password', { current: 'first-password-1', password: 'second-password-2' })).status, 200);
+  assert.equal((await new Browser().post('/api/auth/login', { email: 'change.pw@qa.test', password: 'second-password-2' })).status, 200);
+  const g = new Browser();
+  nextUser = { sub: 'g-add-pw', email: 'add.pw@qa.test', name: 'Add' }; nextToken = {};
+  await g.signIn('google');
+  assert.equal((await g.me()).hasPassword, false);
+  assert.equal((await g.post('/api/auth/password', { password: 'added-password-4' })).status, 200);
+  assert.equal((await new Browser().post('/api/auth/login', { email: 'add.pw@qa.test', password: 'added-password-4' })).status, 200);
+  assert.equal((await new Browser().post('/api/auth/password', { password: 'x-password-5' })).status, 401, 'needs a signed-in visitor');
+});
+
+test('email + password endpoints only take JSON', async () => {
+  for (const url of ['/api/auth/login', '/api/auth/signup', '/api/auth/forgot', '/api/auth/reset', '/api/auth/signup/verify']) {
+    const r = await new Browser().go(url, { method: 'POST', body: 'email=a%40qa.test&password=x', headers: { 'content-type': 'application/x-www-form-urlencoded' } });
+    assert.equal(r.status, 415, url);
+  }
+});
+
+test('in production without the email service, email sign-up is off but Google / Microsoft still work', async () => {
+  const prod = await startApp({ NODE_ENV: 'production' });
+  const b = new Browser(prod);
+  const me = await b.me();
+  assert.equal(me.emailSignIn, false);
+  assert.equal(me.signIn.length, 3);
+  assert.equal((await b.post('/api/auth/signup', { name: 'A', email: 'a@qa.test', password: 'a-good-password-1' })).status, 503);
 });

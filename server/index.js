@@ -1,5 +1,5 @@
 // The Leanova website (leanovaopexsolutions.com) on Azure App Service: serves the same static pages as
-// before, plus optional "Sign in with Google / Microsoft / Apple".
+// before, plus an optional account: email + password, or "Sign in with Google / Microsoft / Apple".
 //
 // The website has its OWN login, separate from ASF, Leanova Voice, HKAIVERSE and every other product:
 // its own app registration with each provider, its own accounts file. A visitor never needs to sign in;
@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { providerConfigs, createProvider, signer } from './oidc.js';
 import { Store } from './store.js';
+import { createMailer } from './mail.js';
 
 const env = process.env;
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -30,6 +31,7 @@ catch (e) { console.error(e.message); process.exit(1); }
 const providerList = () => [...PROVIDERS.values()].map(p => ({ key: p.key, label: p.label }));
 const signed = signer(SESSION_SECRET);
 const store = await new Store(env.DB_FILE || path.join(ROOT, 'data', 'accounts.json')).init();
+const mailer = createMailer(env);
 
 // ---------- small helpers ----------
 const wrap = fn => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
@@ -41,21 +43,23 @@ function getCookie(req, name) {
 function setCookie(req, res, name, value, maxAgeSec, { sameSite = 'Lax', secure = false } = {}) {
   const prev = res.getHeader('Set-Cookie'); const list = prev ? [].concat(prev) : [];
   const sec = secure || PROD || req.secure ? '; Secure' : '';
-  list.push(`${name}=${encodeURIComponent(value)}; HttpOnly; Path=/; SameSite=${sameSite}; Max-Age=${maxAgeSec}${sec}`);
+  // maxAgeSec null = a browser-session cookie (gone when the browser closes)
+  list.push(`${name}=${encodeURIComponent(value)}; HttpOnly; Path=/; SameSite=${sameSite}${maxAgeSec == null ? '' : `; Max-Age=${maxAgeSec}`}${sec}`);
   res.setHeader('Set-Cookie', list);
 }
 const SESSION = 'leanova_session', SIGNIN = 'leanova_signin';
-async function startSession(req, res, userId) {
+const SHORT_SESSION_HOURS = 12; // without "Remember for 30 days"
+async function startSession(req, res, userId, remember = true) {
   const token = crypto.randomBytes(32).toString('hex');
-  await store.createSession(token, userId, Date.now() + SESSION_DAYS * DAY);
-  setCookie(req, res, SESSION, token, SESSION_DAYS * 86400);
+  await store.createSession(token, userId, Date.now() + (remember ? SESSION_DAYS * DAY : SHORT_SESSION_HOURS * 3600e3), remember);
+  setCookie(req, res, SESSION, token, remember ? SESSION_DAYS * 86400 : null);
 }
 async function currentUser(req, res) {
   const token = getCookie(req, SESSION);
   if (!token) return null;
   const s = await store.getSession(token);
   if (!s) return null;
-  if (res && s.expires - Date.now() < RENEW_BELOW_DAYS * DAY) {
+  if (res && s.remember !== false && s.expires - Date.now() < RENEW_BELOW_DAYS * DAY) {
     await store.extendSession(token, Date.now() + SESSION_DAYS * DAY);
     setCookie(req, res, SESSION, token, SESSION_DAYS * 86400);
   }
@@ -103,8 +107,10 @@ app.get('/api/auth/me', wrap(async (req, res) => {
   const user = await currentUser(req, res);
   res.json({
     signIn: providerList(),
+    emailSignIn: mailer.configured, // email + password sign-up needs email for codes and resets
     user: user ? { name: user.name, email: user.email } : null,
     connected: user ? await store.listProviders(user.id) : [],
+    hasPassword: !!user?.pw,
   });
 }));
 
@@ -132,6 +138,145 @@ app.post('/api/auth/disconnect', json, needUser, wrap(async (req, res) => {
 app.post('/api/auth/delete', json, needUser, wrap(async (req, res) => {
   await store.deleteUser(req.user.id);
   setCookie(req, res, SESSION, '', 0);
+  res.json({ ok: true });
+}));
+
+// ---------- email + password ----------
+// Sign-up proves the email with a 6-digit code before the account exists, so nobody can take someone
+// else's address. A Google / Microsoft / Apple sign-in is still never joined to a password account
+// because the email matches: the owner signs in with the password, then connects the button.
+const scrypt = (pw, salt) => new Promise((ok, no) => crypto.scrypt(pw, salt, 64, (e, k) => (e ? no(e) : ok(k.toString('hex')))));
+async function hashPassword(pw) { const salt = crypto.randomBytes(16).toString('hex'); return { salt, hash: await scrypt(pw, salt) }; }
+const DUMMY_PW = { salt: '0'.repeat(32), hash: '0'.repeat(128) };
+async function passwordMatches(pw, stored) {
+  const s = stored || DUMMY_PW; // same work for unknown emails, so timing does not reveal accounts
+  const h = await scrypt(String(pw || ''), s.salt);
+  return !!stored && crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(s.hash, 'hex'));
+}
+const COMMON = new Set(['password', 'password1', 'password123', '12345678', '123456789', '1234567890', 'qwerty123', 'iloveyou', '11111111', 'abc12345', 'leanova123', 'welcome123']);
+function passwordProblem(pw) {
+  pw = String(pw || '');
+  if (pw.length < 8) return 'Use at least 8 characters for your password.';
+  if (pw.length > 200) return 'That password is too long.';
+  if (COMMON.has(pw.toLowerCase())) return 'That password is too easy to guess. Please choose another.';
+  return null;
+}
+const cleanEmail = e => String(e || '').trim().toLowerCase().slice(0, 254);
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(e);
+const codeHash = (email, code) => crypto.createHmac('sha256', SESSION_SECRET).update(`${email}:${code}`).digest('hex');
+const CODE_MINUTES = 15, CODE_TRIES = 5, RESEND_SECONDS = 45, RESET_MINUTES = 30;
+const jsonOnly = (req, res, next) => (req.is('application/json') ? next() : res.status(415).json({ error: 'Unsupported request.' }));
+const perEmail = (name, max, windowMs, email) => !NO_LIMITS && limited(`${name}:${email}`, max, windowMs);
+const mailOff = res => res.status(503).json({ error: 'Email sign-up is not available yet. Please use Google or Microsoft.' });
+const noticeSent = new Map(); // "you already have an account" emails, at most one per address per 15 minutes
+
+async function sendMail(to, subject, lines) {
+  const text = lines.join('\n\n') + '\n\nLeanova Opex Solutions\nhttps://leanovaopexsolutions.com';
+  const html = `<div style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#1b1b1b">${lines.map(l =>
+    `<p>${String(l).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`).replace(/(https:\/\/\S+)/g, '<a href="$1">$1</a>')}</p>`).join('')}<p style="color:#666">Leanova Opex Solutions</p></div>`;
+  await mailer.send({ to, subject, text, html });
+}
+
+app.post('/api/auth/signup', json, jsonOnly, rate('signup', 10, 3600e3), wrap(async (req, res) => {
+  if (!mailer.configured) return mailOff(res);
+  const name = String(req.body?.name || '').trim().slice(0, 120), email = cleanEmail(req.body?.email), pw = String(req.body?.password || '');
+  if (!name) return res.status(400).json({ error: 'Please enter your name.', field: 'name' });
+  if (!emailOk(email)) return res.status(400).json({ error: 'Please enter a valid email address.', field: 'email' });
+  const bad = passwordProblem(pw);
+  if (bad) return res.status(400).json({ error: bad, field: 'password' });
+  if (perEmail('signup-email', 5, 3600e3, email)) return res.status(429).json({ error: 'Too many codes for this email. Please wait an hour and try again.' });
+  // the same answer whether or not the email already has an account, so the form does not reveal who has one
+  const existing = await store.findUserByEmail(email);
+  if (existing) {
+    if (!(noticeSent.get(email) > Date.now() - 15 * 60e3)) {
+      noticeSent.set(email, Date.now());
+      await sendMail(email, 'You already have a Leanova account', [
+        'Someone (hopefully you) tried to create a Leanova website account with this email address, but you already have one.',
+        existing.pw ? 'Sign in with your password, or use "Forgot password" if you need a new one.'
+                    : 'You signed up with Google, Microsoft or Apple. Please use that button to sign in.',
+        'If this was not you, you can ignore this email.',
+      ]);
+    }
+    return res.json({ ok: true, step: 'verify' });
+  }
+  const prev = await store.getPending(email);
+  if (prev && prev.sent > Date.now() - RESEND_SECONDS * 1000) return res.json({ ok: true, step: 'verify' });
+  const code = String(crypto.randomInt(0, 1e6)).padStart(6, '0');
+  await store.savePending(email, { name, pw: await hashPassword(pw), code: codeHash(email, code), attempts: 0, sent: Date.now(), expires: Date.now() + CODE_MINUTES * 60e3 });
+  await sendMail(email, `${code} is your Leanova sign-up code`, [
+    `Your code to finish creating your Leanova website account is: ${code}`,
+    `It works for ${CODE_MINUTES} minutes. If you did not ask for it, you can ignore this email.`,
+  ]);
+  res.json({ ok: true, step: 'verify' });
+}));
+
+app.post('/api/auth/signup/verify', json, jsonOnly, rate('verify', 30, 15 * 60e3), wrap(async (req, res) => {
+  const email = cleanEmail(req.body?.email), code = String(req.body?.code || '').replace(/\s/g, '');
+  const p = await store.getPending(email);
+  const wrong = () => res.status(400).json({ error: 'That code is not right or has expired. Check the email or ask for a new code.', field: 'code' });
+  if (!p || p.expires < Date.now() || p.attempts >= CODE_TRIES || !/^\d{6}$/.test(code)) return wrong();
+  if (!crypto.timingSafeEqual(Buffer.from(p.code, 'hex'), Buffer.from(codeHash(email, code), 'hex'))) { await store.countPendingTry(email); return wrong(); }
+  let user;
+  try { user = await store.createFromPassword({ name: p.name, email, pw: p.pw }); }
+  catch { await store.dropPending(email); return res.status(400).json({ error: 'An account with this email already exists. Please sign in.' }); }
+  await startSession(req, res, user.id, req.body?.remember !== false);
+  res.json({ ok: true });
+}));
+
+app.post('/api/auth/login', json, jsonOnly, rate('login-ip', 60, 15 * 60e3), wrap(async (req, res) => {
+  const email = cleanEmail(req.body?.email);
+  if (perEmail('login', 10, 15 * 60e3, email)) return res.status(429).json({ error: 'Too many attempts. Please wait 15 minutes, or use "Forgot password".' });
+  const user = email ? await store.findUserByEmail(email) : null;
+  if (!(await passwordMatches(req.body?.password, user?.pw)))
+    return res.status(400).json({ error: 'Wrong email or password. If you signed up with Google or Microsoft, use that button below.' });
+  await startSession(req, res, user.id, req.body?.remember === true);
+  res.json({ ok: true });
+}));
+
+app.post('/api/auth/forgot', json, jsonOnly, rate('forgot', 10, 3600e3), wrap(async (req, res) => {
+  if (!mailer.configured) return mailOff(res);
+  const email = cleanEmail(req.body?.email);
+  if (!emailOk(email)) return res.status(400).json({ error: 'Please enter a valid email address.', field: 'email' });
+  const user = await store.findUserByEmail(email);
+  // the same answer either way; at most 3 emails per address an hour
+  if (user && !perEmail('forgot-email', 3, 3600e3, email)) {
+    if (user.pw) {
+      const token = crypto.randomBytes(32).toString('base64url');
+      await store.saveReset(token, user.id, Date.now() + RESET_MINUTES * 60e3);
+      await sendMail(email, 'Reset your Leanova password', [
+        'Open this link to choose a new password for your Leanova website account:',
+        `${baseUrl(req)}/?reset=${token}`,
+        `The link works once, for ${RESET_MINUTES} minutes. If you did not ask for it, you can ignore this email; your password stays the same.`,
+      ]);
+    } else {
+      // a Google / Microsoft / Apple account gets no password this way: that would join by email
+      await sendMail(email, 'Signing in to your Leanova account', [
+        'You asked to reset your Leanova website password, but your account has no password: you signed up with Google, Microsoft or Apple.',
+        'Please use that button to sign in. Once signed in you can add a password on My account.',
+      ]);
+    }
+  }
+  res.json({ ok: true });
+}));
+
+app.post('/api/auth/reset', json, jsonOnly, rate('reset', 20, 15 * 60e3), wrap(async (req, res) => {
+  const bad = passwordProblem(req.body?.password);
+  if (bad) return res.status(400).json({ error: bad, field: 'password' });
+  const userId = await store.takeReset(String(req.body?.token || ''));
+  if (!userId || !(await store.getUser(userId))) return res.status(400).json({ error: 'This reset link has expired or was already used. Please ask for a new one.' });
+  await store.setPassword(userId, await hashPassword(String(req.body.password)));
+  await startSession(req, res, userId, true);
+  res.json({ ok: true });
+}));
+
+// set a password (signed in with Google / Microsoft) or change it (needs the current one)
+app.post('/api/auth/password', json, needUser, wrap(async (req, res) => {
+  if (req.user.pw && !(await passwordMatches(req.body?.current, req.user.pw)))
+    return res.status(400).json({ error: 'Your current password is not right.', field: 'current' });
+  const bad = passwordProblem(req.body?.password);
+  if (bad) return res.status(400).json({ error: bad, field: 'password' });
+  await store.setPassword(req.user.id, await hashPassword(String(req.body.password)));
+  await startSession(req, res, req.user.id, true);
   res.json({ ok: true });
 }));
 

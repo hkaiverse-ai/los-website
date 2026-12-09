@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=36">
+<link rel="stylesheet" href="styles.css?v=37">
 </head>
 <body>
 <div id="site-header"></div>
@@ -24,6 +24,13 @@
         <h2 class="acct-h">Ways to sign in</h2>
         <p class="small muted">Connect more buttons so you can sign in with any of them. A button only works after you connect it here while signed in; we never join accounts just because the email address matches.</p>
         <ul class="idp-rows" id="idp-rows"></ul>
+        <h2 class="acct-h">Password</h2>
+        <p class="small muted" id="pw-state"></p>
+        <form class="pw-form" id="pw-form" novalidate>
+          <label class="pw-field" id="pw-current-wrap"><span>Current password</span><input type="password" name="current" autocomplete="current-password"></label>
+          <label class="pw-field"><span>New password (at least 8 characters)</span><input type="password" name="password" autocomplete="new-password" minlength="8"></label>
+          <button class="btn btn-line btn-sm" type="submit" id="pw-save">Save password</button>
+        </form>
         <h2 class="acct-h">Use your account</h2>
         <div class="btns"><a class="btn btn-gold btn-sm" href="contact.html#experts">Talk to our experts</a><a class="btn btn-line btn-sm" href="order-to-delivery-diagnostic.html">Order-to-Delivery Diagnostic</a></div>
         <p class="small muted">Your name and email are filled in for you on the contact form.</p>
@@ -34,7 +41,7 @@
   </div></section>
 </main>
 <div id="site-footer"></div>
-<script src="site.js?v=38"></script>
-<script src="account.js?v=2"></script>
+<script src="site.js?v=39"></script>
+<script src="account.js?v=3"></script>
 </body>
 </html>
