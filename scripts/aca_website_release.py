@@ -45,7 +45,7 @@ def revisions() -> list[dict[str, Any]]:
     return az(["containerapp", "revision", "list", *SCOPE])
 
 
-def inspect(value: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]:
+def inspect(value: dict[str, Any], rows: list[dict[str, Any]], *, allow_stopped: bool = False) -> dict[str, Any]:
     """Resolve default traffic, labels and readiness without inferring null as zero."""
     try:
         properties = value["properties"]
@@ -60,8 +60,11 @@ def inspect(value: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]
         serving = by_name[ready]["properties"]
         if serving.get("active") is not True or serving.get("healthState") != "Healthy":
             raise Held("Serving revision health or activity is unknown")
-        if serving.get("runningState") != "Running":
-            raise Held("Serving revision is not running")
+        allowed_states = {"Running", "RunningAtMaxScale"}
+        if allow_stopped:
+            allowed_states.add("Stopped")
+        if serving.get("runningState") not in allowed_states:
+            raise Held("Serving revision running state is not admitted")
         labels, total, weights = set(), 0, {}
         traffic = properties["configuration"]["ingress"]["traffic"]
         if not isinstance(traffic, list) or not traffic:
@@ -101,6 +104,35 @@ def inspect(value: dict[str, Any], rows: list[dict[str, Any]]) -> dict[str, Any]
                 "fqdn": properties["configuration"]["ingress"]["fqdn"]}
     except (KeyError, TypeError, IndexError) as exc:
         raise Held("Incomplete website snapshot") from exc
+
+
+def ready_snapshot(*, timeout: int = 90,
+                   sleep: Callable[[float], None] = time.sleep) -> dict[str, Any]:
+    value, rows = app(), revisions()
+    try:
+        return inspect(value, rows)
+    except Held:
+        # Only a fully validated healthy, active, 100%-serving Stopped revision
+        # qualifies for a scale-to-zero wake request. Unknown states still fail.
+        state = inspect(value, rows, allow_stopped=True)
+    fqdn = state["fqdn"]
+    if not re.fullmatch(r"[a-z0-9.-]+\.azurecontainerapps\.io", fqdn):
+        raise Held("Unexpected ACA hostname")
+    with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=30) as response:
+        if response.status != 200 or response.read(100).strip() != b"ok":
+            raise Held("Website wake readiness endpoint failed")
+    deadline = time.monotonic() + timeout
+    while True:
+        value, rows = app(), revisions()
+        fresh = inspect(value, rows, allow_stopped=True)
+        if (fresh["serving"], fresh["image"]) != (state["serving"], state["image"]):
+            raise Held("Serving release changed while waking the website")
+        try:
+            return inspect(value, rows)
+        except Held:
+            if time.monotonic() >= deadline:
+                raise Held("Website did not resume a verified running state")
+            sleep(3)
 
 
 def wait_ready(expected: str, image: str, *, timeout: int = 240,
@@ -152,7 +184,7 @@ def route_checks(fqdn: str) -> dict[str, Any]:
 
 def cleanup(*, expected_serving: str | None = None,
             expected_image: str | None = None) -> dict[str, Any]:
-    initial = inspect(app(), revisions())
+    initial = ready_snapshot()
     if ((expected_serving is not None and initial["serving"] != expected_serving)
             or (expected_image is not None and initial["image"] != expected_image)):
         raise Held("The release changed before post-deploy retirement")
@@ -190,7 +222,7 @@ def deploy(image: str, suffix: str) -> dict[str, Any]:
         raise Held("An exact image digest in the dedicated registry is required")
     if not re.fullmatch(r"rel-[a-f0-9]{12}-[1-9][0-9]*-[1-9][0-9]*", suffix):
         raise Held("Unexpected release identity")
-    before = inspect(app(), revisions())
+    before = ready_snapshot()
     if "@sha256:" not in before["image"]:
         raise Held("Rollback image must already be pinned by digest")
     expected = APP + "--" + suffix

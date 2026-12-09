@@ -37,6 +37,32 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(state['candidates'], [m.APP+'--old-idle'])
         self.assertEqual(state['protected'], [m.APP+'--labelled'])
 
+    def test_healthy_at_max_scale_is_a_valid_serving_state(self):
+        value, rows = snapshot()
+        rows[0]['properties']['runningState'] = 'RunningAtMaxScale'
+        self.assertEqual(m.inspect(value, rows)['serving'], CURRENT)
+
+    def test_stopped_healthy_serving_revision_is_woken_without_scale_mutation(self):
+        value, stopped = snapshot()
+        running = copy.deepcopy(stopped)
+        stopped[0]['properties']['runningState'] = 'Stopped'
+        class Reply:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, limit): return b'ok'
+        with patch.object(m, 'app', return_value=value), patch.object(m, 'revisions', side_effect=[stopped, running]), patch.object(m.urllib.request, 'urlopen', return_value=Reply()) as http, patch.object(m, 'az') as az:
+            self.assertEqual(m.ready_snapshot()['serving'], CURRENT)
+        self.assertEqual(http.call_args.args[0], 'https://leanova.example.azurecontainerapps.io/healthz')
+        az.assert_not_called()
+
+    def test_unknown_running_state_is_never_woken_or_accepted(self):
+        value, rows = snapshot()
+        rows[0]['properties']['runningState'] = None
+        with patch.object(m, 'app', return_value=value), patch.object(m, 'revisions', return_value=rows), patch.object(m.urllib.request, 'urlopen') as http:
+            with self.assertRaises(m.Held): m.ready_snapshot()
+        http.assert_not_called()
+
     def test_unknown_mode_new_revision_or_bad_health_refuses(self):
         for kind in ['mode', 'ready', 'health', 'weight', 'app']:
             app, rows = snapshot()
