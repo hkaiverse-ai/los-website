@@ -1,0 +1,42 @@
+name: Daily static website revision cleanup
+on:
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  id-token: write
+concurrency:
+  group: leanova-website-production
+  cancel-in-progress: false
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - name: Azure login for the existing website identity
+        uses: azure/login@v2
+        with:
+          client-id: a03fd15d-b2fd-45bf-ad2b-9357f9c20db7
+          tenant-id: 63223e79-8a46-4789-b841-61de526e1b92
+          subscription-id: 7d6b911f-a222-42ae-89e5-f95bd67389a1
+      - name: Ensure the Container Apps CLI is available
+        run: az extension show --name containerapp --only-show-errors >/dev/null 2>&1 || az extension add --name containerapp --only-show-errors
+      - name: Reconcile static website revisions using the release policy
+        run: >-
+          python3 scripts/aca_website_release.py cleanup
+          --receipt "$RUNNER_TEMP/website-revision-cleanup.json"
+      - name: Save actual cleanup evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: leanova-website-cleanup-${{ github.run_id }}
+          path: ${{ runner.temp }}/website-revision-cleanup.json
+          if-no-files-found: warn
+          retention-days: 30

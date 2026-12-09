@@ -1,0 +1,16 @@
+.git
+.github
+.env
+.env.*
+node_modules
+server
+*.test.mjs
+package*.json
+*.md
+CNAME
+.DS_Store
+
+__pycache__
+*.pyc
+scripts
+tests

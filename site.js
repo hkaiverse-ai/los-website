@@ -50,13 +50,14 @@
 
   var main = document.getElementById('main');
   var page = main ? main.getAttribute('data-page') : '';
-  /* Leanova Voice runs as its own app on Azure. Change this one line when voice.leanovaopexsolutions.com is live. */
-  var VOICE = 'https://leanova-voice-app-evbuc3dzevhhd2ap.centralindia-01.azurewebsites.net/';
+  /* Leanova Voice has its own Azure Container Apps hostname. */
+  var VOICE = 'https://voiceai.leanovaopexsolutions.com/';
   var NAV = [
-    ['home', './', 'Home'],
+    ['home', 'https://leanovaopexsolutions.com/', 'Home'],
     ['founder', 'founder.html', 'Founder'],
     ['about', 'about.html', 'About us'],
     ['services', 'services.html', 'Services'],
+    ['solutions', 'https://leanovaopexsolutions.com/#solutions', 'Business solutions'],
     ['lean', 'lean-consultants-hyderabad.html', 'Lean consulting'],
     ['diagnostic', 'order-to-delivery-diagnostic.html', 'Diagnostic'],
     ['agents', 'ai-agents-microsoft-foundry.html', 'AI agents'],
@@ -72,7 +73,7 @@
     head.outerHTML =
       '<a class="skip" href="#main">Skip to main content</a>' +
       '<header class="top"><div class="wrap top-row">' +
-      '<a class="brand" href="./" aria-label="Leanova Opex Solutions Private Limited, home">' + mark('brand-mark') +
+      '<a class="brand" href="https://leanovaopexsolutions.com/" aria-label="Leanova Opex Solutions Private Limited, home">' + mark('brand-mark') +
       '<span class="brand-text"><b>LEANOVA OPEX SOLUTIONS</b><small>Private Limited</small></span></a>' +
       '<div class="acct" id="acct" hidden><button class="acct-btn" type="button" id="acct-btn" aria-expanded="false" aria-controls="acct-pop" aria-haspopup="dialog">' +
       '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' +
@@ -92,12 +93,12 @@
   if (foot) {
     foot.outerHTML =
       '<footer class="foot"><div class="wrap"><div class="foot-grid">' +
-      '<div><a class="foot-brand" href="./" aria-label="Leanova Opex Solutions Private Limited, home"><img class="foot-logo" src="img/logo-full.png" alt="Leanova Opex: Optimize. Perform. Excel. Xperience." width="889" height="493"></a>' +
+      '<div><a class="foot-brand" href="https://leanovaopexsolutions.com/" aria-label="Leanova Opex Solutions Private Limited, home"><img class="foot-logo" src="img/logo-full.png" alt="Leanova Opex: Optimize. Perform. Excel. Xperience." width="889" height="493"></a>' +
       '<p class="small"><b style="color:var(--text)">Leanova Opex Solutions Private Limited.</b> Automation, AI, websites, software and operations improvement from one team.</p>' +
       '<div class="social"><a href="' + LI + '" target="_blank" rel="noopener" aria-label="Leanova on LinkedIn (opens in a new tab)">' + icon('linkedin') + '</a>' +
       '<a href="' + IG + '" target="_blank" rel="noopener" aria-label="Leanova on Instagram (opens in a new tab)">' + icon('instagram') + '</a></div></div>' +
-      '<div><h2>Company</h2><ul><li><a href="./">Home</a></li><li><a href="founder.html">Founder</a></li><li><a href="about.html">About us</a></li><li><a href="work.html#capabilities">Capabilities</a></li><li><a href="asf.html">ASF\u2122 Analysis Engine</a></li><li><a href="' + VOICE + '">Leanova Voice (AI receptionist)</a></li><li><a href="work.html">Our work</a></li><li><a href="work.html#studio">HKAIVERSE Capability Studio</a></li><li><a href="industries.html">Industries</a></li><li><a href="work.html#ventures">Related ventures</a></li><li><a href="contact.html">Contact</a></li></ul></div>' +
-      '<div><h2>Services</h2><ul><li><a href="services.html#automation">Automation &amp; AI</a></li><li><a href="order-to-delivery-diagnostic.html">Order-to-Delivery Diagnostic</a></li><li><a href="services.html#workflow">Workflow automation</a></li><li><a href="services.html#agents">AI agents &amp; assistants</a></li><li><a href="ai-agents-microsoft-foundry.html">AI agents on Microsoft Foundry</a></li><li><a href="services.html#websites">Websites &amp; software</a></li><li><a href="services.html#website">Website development</a></li><li><a href="services.html#operations">Operations &amp; people</a></li><li><a href="lean-consultants-hyderabad.html">Lean consulting</a></li><li><a href="services.html#asf-framework">ASF™ framework</a></li></ul></div>' +
+      '<div><h2>Company</h2><ul><li><a href="https://leanovaopexsolutions.com/">Home</a></li><li><a href="founder.html">Founder</a></li><li><a href="about.html">About us</a></li><li><a href="work.html#capabilities">Capabilities</a></li><li><a href="asf.html">ASF\u2122 Analysis Engine</a></li><li><a href="' + VOICE + '">Leanova Voice (AI receptionist)</a></li><li><a href="work.html">Our work</a></li><li><a href="work.html#studio">HKAIVERSE Capability Studio</a></li><li><a href="industries.html">Industries</a></li><li><a href="work.html#ventures">Related ventures</a></li><li><a href="contact.html">Contact</a></li></ul></div>' +
+      '<div><h2>Services</h2><ul><li><a href="https://sales.leanovaopexsolutions.com/">Sales automation</a></li><li><a href="https://inventory.leanovaopexsolutions.com/">Inventory workflows</a></li><li><a href="https://store.leanovaopexsolutions.com/">Websites &amp; online stores</a></li><li><a href="https://voiceai.leanovaopexsolutions.com/">Voice assistance</a></li><li><a href="services.html#automation">Automation &amp; AI</a></li><li><a href="order-to-delivery-diagnostic.html">Order-to-Delivery Diagnostic</a></li><li><a href="services.html#workflow">Workflow automation</a></li><li><a href="services.html#agents">AI agents &amp; assistants</a></li><li><a href="ai-agents-microsoft-foundry.html">AI agents on Microsoft Foundry</a></li><li><a href="services.html#websites">Websites &amp; software</a></li><li><a href="services.html#website">Website development</a></li><li><a href="services.html#operations">Operations &amp; people</a></li><li><a href="lean-consultants-hyderabad.html">Lean consulting</a></li><li><a href="services.html#asf-framework">ASF™ framework</a></li></ul></div>' +
       '<div><h2>Contact</h2><address><b>LEANOVA OPEX SOLUTIONS PRIVATE LIMITED</b><br>Registered office: H.No. 5-12/424 B, Road No. 2, Near Sai Baba Temple, Ameenpur, Hyderabad \u2013 502032, Telangana, India.<br>CIN: U62099TS2026PTC221079</address>' +
       '<ul style="margin-top:12px"><li><a href="mailto:' + EMAIL + '">' + EMAIL + '</a></li><li><a href="tel:' + TEL + '">' + PHONE + '</a></li></ul></div>' +
       '</div><div class="foot-base"><span>\u00a9 ' + new Date().getFullYear() + ' Leanova Opex Solutions Private Limited. All rights reserved.</span>' +
@@ -372,7 +373,7 @@
   /* Site assistant: chat + ElevenLabs voice agent (see assistant.js). */
   var assistantCss = document.createElement('link');
   assistantCss.rel = 'stylesheet';
-  assistantCss.href = 'assistant.css?v=2';
+  assistantCss.href = 'assistant.css?v=3';
   document.head.appendChild(assistantCss);
   var assistant = document.createElement('script');
   assistant.src = 'assistant.js?v=11';
