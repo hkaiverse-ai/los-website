@@ -71,9 +71,11 @@
       '<header class="top"><div class="wrap top-row">' +
       '<a class="brand" href="./" aria-label="Leanova Opex Solutions Private Limited, home">' + mark('brand-mark') +
       '<span class="brand-text"><b>LEANOVA OPEX SOLUTIONS</b><small>Private Limited</small></span></a>' +
+      '<a class="top-signin" id="top-signin" href="signin.html" hidden>Sign in</a>' +
       '<a class="btn btn-gold btn-sm top-cta" href="contact.html#experts">Talk to our experts</a>' +
       '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>' +
       '<nav class="nav" id="nav" aria-label="Main"><div class="wrap nav-row">' +
+      '<a class="nav-signin" id="nav-signin" href="signin.html" hidden>Sign in</a>' +
       NAV.map(function (n) {
         return '<a href="' + n[1] + '"' + (n[0] === page ? ' aria-current="page"' : '') + (n[0] === 'asf' ? ' class="nav-asf"' : '') + '>' + n[2] + '</a>';
       }).join('') +
@@ -96,6 +98,29 @@
       '</div><div class="foot-base"><span>\u00a9 ' + new Date().getFullYear() + ' Leanova Opex Solutions Private Limited. All rights reserved.</span>' +
       '<nav aria-label="Legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></nav></div></div></footer>';
   }
+
+  /* Leanova website account (optional). Only the website's own server answers /api/auth/me; on a
+     plain static host it does not exist, so nothing about sign-in is shown and every page works as before.
+     Other scripts (contact.js, account.js) read the result from window.leanovaAccount. */
+  window.leanovaAccount = (window.fetch ? fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+    .then(function (r) { return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null; })
+    .catch(function () { return null; }) : Promise.resolve(null));
+  window.leanovaAccount.then(function (a) {
+    if (!a) return;
+    /* the header link on wide screens, the first menu item on phones */
+    [document.getElementById('top-signin'), document.getElementById('nav-signin')].forEach(function (link) {
+      if (!link) return;
+      if (a.user) {
+        link.textContent = 'My account';
+        link.href = 'account.html';
+        if (page === 'account') link.setAttribute('aria-current', 'page');
+      } else if (a.signIn && a.signIn.length) {
+        if (page === 'signin') return;
+        link.href = 'signin.html?next=' + encodeURIComponent(location.pathname + location.search);
+      } else return;
+      link.hidden = false;
+    });
+  });
 
   var btn = document.querySelector('.menu-btn'), nav = document.getElementById('nav');
   if (btn && nav) btn.addEventListener('click', function () {

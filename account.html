@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My account | Leanova Opex Solutions</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+<link rel="stylesheet" href="styles.css?v=35">
+</head>
+<body>
+<div id="site-header"></div>
+<main id="main" data-page="account">
+  <section class="page-hero"><div class="wrap"><span class="eyebrow">Your Leanova account</span><h1>My account</h1></div></section>
+  <section class="section" style="padding-top:40px"><div class="wrap">
+    <div class="card acct-card">
+      <p class="acct-msg ok-box" id="acct-ok" role="status" hidden></p>
+      <p class="acct-msg err-box" id="acct-error" role="alert" hidden></p>
+      <div id="acct-who"><p class="small muted">Loading…</p></div>
+      <div id="acct-body" hidden>
+        <h2 class="acct-h">Ways to sign in</h2>
+        <p class="small muted">Connect more buttons so you can sign in with any of them. A button only works after you connect it here while signed in; we never join accounts just because the email address matches.</p>
+        <ul class="idp-rows" id="idp-rows"></ul>
+        <h2 class="acct-h">Use your account</h2>
+        <div class="btns"><a class="btn btn-gold btn-sm" href="contact.html#experts">Talk to our experts</a><a class="btn btn-line btn-sm" href="order-to-delivery-diagnostic.html">Order-to-Delivery Diagnostic</a></div>
+        <p class="small muted">Your name and email are filled in for you on the contact form.</p>
+        <h2 class="acct-h">Sign out or delete</h2>
+        <div class="btns"><button class="btn btn-line btn-sm" type="button" id="acct-signout">Sign out</button><button class="btn btn-line btn-sm acct-danger" type="button" id="acct-delete">Delete my account</button></div>
+      </div>
+    </div>
+  </div></section>
+</main>
+<div id="site-footer"></div>
+<script src="site.js?v=37"></script>
+<script src="account.js?v=1"></script>
+</body>
+</html>

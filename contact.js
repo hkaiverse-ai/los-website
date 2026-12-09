@@ -57,6 +57,13 @@
       : 'Example: our assembly line has frequent stoppages and we want to understand the main causes.';
     $('submit-btn').textContent = btnLabel[m];
   }
+  /* Signed in to the Leanova website (optional)? Fill in name and email, unless already typed. */
+  if (window.leanovaAccount) window.leanovaAccount.then(function (a) {
+    if (!a || !a.user) return;
+    if ($('name') && !$('name').value && a.user.name) $('name').value = a.user.name;
+    if ($('email') && !$('email').value && a.user.email) $('email').value = a.user.email;
+  });
+
   $('tab-experts').addEventListener('click', function () { setMode('experts'); });
   $('tab-project').addEventListener('click', function () { setMode('project'); });
   function fromHash() {

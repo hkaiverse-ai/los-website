@@ -1,0 +1,113 @@
+# Sign in with Google, Microsoft and Apple: setup
+
+The website has an optional account: **Sign in** in the header, a **My account** page, and the contact
+form fills in your name and email when you're signed in. Visitors never need an account.
+
+- **Separate login.** This is the website's own login, with its own Google client, Microsoft app and Apple
+  Services ID. It never signs anyone in to ASF, Leanova Voice or HKAIVERSE, and their sign-ins never open it.
+- **Never joined by email.** A second provider with the same email is refused. The person signs in with
+  the button they used first, then presses **Connect** on **My account**.
+- **Stays signed in.** The sign-in lasts 30 days on that device and renews while the person keeps visiting.
+- **Each provider is off until its settings exist** (see `.env.example`).
+- **Nothing changes on GitHub Pages.** Sign-in needs the small server in `server/`. On GitHub Pages the
+  website looks and works exactly as before, with no Sign in link.
+
+Secrets are typed only into **Azure App Service > Environment variables** or **GitHub > Settings >
+Secrets**. Never put them in this repository or in chat.
+
+## 1. Create the Azure Web App (Azure portal)
+1. https://portal.azure.com > **Create a resource** > **Web App**.
+2. Fill in the form:
+   - Subscription: **HKOS Production**.
+   - Resource group: new, `leanova-website-rg`.
+   - Name: `leanova-website`.
+   - Publish: **Code**. Runtime stack: **Node 22 LTS**. Operating system: **Linux**. Region: **Central India**.
+   - Pricing plan: **Basic B1**. The Free plan cannot use the leanovaopexsolutions.com address.
+3. **Review + create** > **Create**.
+4. Open the new Web App > **Settings > Environment variables** > **App settings** > **+ Add** each of these, then **Apply**:
+
+   | Name | Value |
+   |---|---|
+   | `NODE_ENV` | `production` |
+   | `PUBLIC_URL` | `https://leanova-website.azurewebsites.net` for now; change it to `https://leanovaopexsolutions.com` in step 6 |
+   | `SESSION_SECRET` | a long random value. In the portal's Cloud Shell (`>_`, Bash) run `openssl rand -hex 32` and paste the result |
+   | `DB_FILE` | `/home/data/accounts.json` |
+
+5. **Settings > Scale out**: keep **1** instance. Accounts are kept in one file.
+
+## 2. Let GitHub deploy it (GitHub + Azure portal)
+1. Web App > **Settings > Configuration** > **General settings**: set **SCM Basic Auth Publishing Credentials** to **On** > **Save**.
+2. Web App > **Overview** > **Download publish profile**.
+3. GitHub > `hkaiverse-ai/los-website` > **Settings > Secrets and variables > Actions**:
+   - **Secrets** > **New repository secret**: name `AZURE_WEBAPP_PUBLISH_PROFILE`; value: paste the whole downloaded file.
+   - **Variables** > **New repository variable**: name `AZURE_WEBAPP_NAME`, value `leanova-website`.
+4. GitHub > **Actions** > **Test and deploy to Azure** > **Run workflow**. Open
+   `https://leanova-website.azurewebsites.net`; the site should look the same as today.
+
+## 3. Microsoft (any Microsoft account; Leanova Opex Solutions directory)
+1. https://entra.microsoft.com, signed in with the Leanova account. Check the top-right says **Leanova Opex Solutions**.
+2. **Identity > Applications > App registrations** > **+ New registration**:
+   - Name: `Leanova website`.
+   - Supported account types: **Accounts in any organizational directory and personal Microsoft accounts**.
+   - Redirect URI: **Web**, `https://leanova-website.azurewebsites.net/auth/microsoft/callback`.
+   - Then **Register**.
+3. In the new app, **Authentication** > **Add URI**: `https://leanovaopexsolutions.com/auth/microsoft/callback` > **Save**.
+4. **Certificates & secrets** > **+ New client secret** (24 months) > **Add**. Copy the **Value** now; it is shown only once.
+5. In the Web App's **Environment variables**, add:
+   - `MICROSOFT_ISSUER` = `https://login.microsoftonline.com/common/v2.0`
+   - `MICROSOFT_CLIENT_ID` = the app's **Application (client) ID** (on its **Overview** page)
+   - `MICROSOFT_CLIENT_SECRET` = the Value you copied in step 4
+
+## 4. Google
+1. https://console.cloud.google.com > project picker > **New project** `Leanova website` > **Create**, and select it.
+2. **APIs & Services > OAuth consent screen** (Google Auth Platform) > **Get started**:
+   - App name: `Leanova Opex Solutions`.
+   - Support email: the Leanova address.
+   - Audience: **External**.
+   - Contact email: the Leanova address. Then **Create**.
+3. **Branding** > **Authorized domains**: add `leanovaopexsolutions.com` > **Save**.
+4. **Clients** > **+ Create client** > Application type **Web application**, name `Leanova website`.
+   - **Authorized redirect URIs**: `https://leanova-website.azurewebsites.net/auth/google/callback` and `https://leanovaopexsolutions.com/auth/google/callback`.
+   - Then **Create**.
+   - If Google refuses the `azurewebsites.net` link, keep only the leanovaopexsolutions.com one. Google sign-in will then work after step 7.
+5. **Audience** > **Publish app**. Otherwise only test users can sign in.
+6. In the Web App's **Environment variables**, add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from the client you created.
+
+## 5. Apple (only with an Apple Developer account, about $99/year)
+1. https://developer.apple.com/account > **Certificates, Identifiers & Profiles**.
+2. **Identifiers** > **+** > **App IDs**, with **Sign in with Apple** ticked.
+3. **Identifiers** > **+** > **Services IDs**, for example `com.leanovaopexsolutions.website`.
+4. On the Services ID, tick **Sign in with Apple** > **Configure**:
+   - Domains: `leanovaopexsolutions.com`.
+   - Return URL: `https://leanovaopexsolutions.com/auth/apple/callback`.
+5. **Keys** > **+** > tick **Sign in with Apple** > download the `.p8` file (only once).
+6. In the Web App's **Environment variables**, add:
+   - `APPLE_CLIENT_ID` = the Services ID
+   - `APPLE_TEAM_ID` = shown top-right on the developer site
+   - `APPLE_KEY_ID` = the key's ID
+   - `APPLE_PRIVATE_KEY` = the `.p8` text on one line, with `\n` where the line breaks were
+
+## 6. Keep products separate
+Put the other products' client IDs in these Web App settings:
+- `GOOGLE_BLOCKED_CLIENT_IDS`, `MICROSOFT_BLOCKED_CLIENT_IDS`, `APPLE_BLOCKED_CLIENT_IDS`
+- Use comma-separated values, for example Leanova Voice's Google and Microsoft client IDs.
+
+If one of those IDs is ever put into the website's settings by mistake, the website refuses to start.
+
+## 7. Move leanovaopexsolutions.com to Azure (when you are happy with step 2–4)
+1. Web App > **Settings > Custom domains** > **+ Add custom domain**:
+   - Domain provider: **All other domain services**. TLS/SSL: **App Service Managed Certificate**.
+   - Domain: `leanovaopexsolutions.com`.
+2. The page shows an **A** record and a **TXT** record (`asuid`). Add both in GoDaddy:
+   - **My Products > DNS** for leanovaopexsolutions.com.
+   - Replace the current A records that point to GitHub Pages.
+3. Back in Azure, **Validate** > **Add**. Repeat for `www.leanovaopexsolutions.com` with the CNAME it shows.
+4. Change `PUBLIC_URL` to `https://leanovaopexsolutions.com` > **Apply**.
+5. GitHub > `los-website` > **Settings > Pages**: remove the custom domain, so GitHub stops serving the site.
+
+## Run and test locally
+```sh
+npm install
+npm test          # fake Google / Microsoft / Apple, no real accounts
+npm start         # http://localhost:8080 (sign-in off unless a .env file has provider values)
+```
