@@ -91,8 +91,35 @@ class GuardTests(unittest.TestCase):
         value, rows = snapshot()
         rows[0]['properties']['runningState'] = None
         with patch.object(m, 'app', return_value=value), patch.object(m, 'revisions', return_value=rows), patch.object(m.urllib.request, 'urlopen') as http:
-            with self.assertRaises(m.Held): m.ready_snapshot()
+            with self.assertRaises(m.Held): m.ready_snapshot(timeout=0)
         http.assert_not_called()
+
+    def test_transient_unknown_state_is_reobserved_without_waking_or_mutation(self):
+        value, rows = snapshot()
+        pending = copy.deepcopy(rows)
+        pending[0]['properties']['runningState'] = None
+        with patch.object(m, 'app', return_value=value), patch.object(m, 'revisions', side_effect=[pending, rows]), patch.object(m.urllib.request, 'urlopen') as http, patch.object(m, 'az') as az:
+            result = m.ready_snapshot(sleep=lambda _: None)
+        self.assertEqual(result['serving'], CURRENT)
+        http.assert_not_called()
+        az.assert_not_called()
+
+    def test_transient_unknown_after_a_verified_wake_waits_for_known_ready_state(self):
+        value, rows = snapshot()
+        stopped = copy.deepcopy(rows)
+        stopped[0]['properties']['runningState'] = 'Stopped'
+        pending = copy.deepcopy(rows)
+        pending[0]['properties']['runningState'] = None
+        class Reply:
+            status = 200
+            def __enter__(self): return self
+            def __exit__(self, *args): return False
+            def read(self, limit): return b'ok'
+        with patch.object(m, 'app', return_value=value), patch.object(m, 'revisions', side_effect=[stopped, pending, rows]), patch.object(m.urllib.request, 'urlopen', return_value=Reply()) as http, patch.object(m, 'az') as az:
+            result = m.ready_snapshot(sleep=lambda _: None)
+        self.assertEqual(result['serving'], CURRENT)
+        self.assertEqual(http.call_count, 1)
+        az.assert_not_called()
 
     def test_unknown_mode_new_revision_or_bad_health_refuses(self):
         for kind in ['mode', 'ready', 'health', 'weight', 'app']:
