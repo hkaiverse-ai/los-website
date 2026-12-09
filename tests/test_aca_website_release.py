@@ -31,6 +31,12 @@ def snapshot():
 
 
 class GuardTests(unittest.TestCase):
+    def test_revision_history_is_requested_after_deactivation(self):
+        with patch.object(m, 'az', return_value=[]) as az:
+            self.assertEqual(m.revisions(), [])
+        self.assertEqual(az.call_args.args[0][:3], ['containerapp', 'revision', 'list'])
+        self.assertIn('--all', az.call_args.args[0])
+
     def test_single_latest_route_resolves_and_labelled_revision_is_protected(self):
         state = m.inspect(*snapshot())
         self.assertEqual(state['serving'], CURRENT)

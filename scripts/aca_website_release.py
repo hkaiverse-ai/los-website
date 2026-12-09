@@ -42,7 +42,7 @@ def app() -> dict[str, Any]:
 
 
 def revisions() -> list[dict[str, Any]]:
-    return az(["containerapp", "revision", "list", *SCOPE])
+    return az(["containerapp", "revision", "list", *SCOPE, "--all"])
 
 
 def inspect(value: dict[str, Any], rows: list[dict[str, Any]], *, allow_stopped: bool = False) -> dict[str, Any]:
