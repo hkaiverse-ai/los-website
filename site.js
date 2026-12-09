@@ -57,7 +57,7 @@
     ['founder', 'founder.html', 'Founder'],
     ['about', 'about.html', 'About us'],
     ['services', 'services.html', 'Services'],
-    ['solutions', 'https://leanovaopexsolutions.com/#solutions', 'Business solutions'],
+    ['solutions', 'https://leanovaopexsolutions.com/#solutions', 'Explore solutions'],
     ['lean', 'lean-consultants-hyderabad.html', 'Lean consulting'],
     ['diagnostic', 'order-to-delivery-diagnostic.html', 'Diagnostic'],
     ['agents', 'ai-agents-microsoft-foundry.html', 'AI agents'],

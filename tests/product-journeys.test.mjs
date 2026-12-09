@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import vm from 'node:vm';
+const context=vm.createContext({});vm.runInContext(fs.readFileSync(new URL('../journey-engine.js',import.meta.url),'utf8'),context);
+const {initial,change}=context.LeanovaJourneyDemo;
+test('hospital example requires a preferred slot and retains a reception-review handoff',()=>{let s=initial();assert.throws(()=>change(s,'request'),/sample time/);s=change(s,'slot','Monday · 10:30');s=change(s,'request');assert.equal(s.hospital.requests[0].status,'Reception review');s=change(s,'review');assert.equal(s.hospital.requests[0].status,'Reviewed · confirmation required');assert.equal(s.hospital.requests[0].slot,'Monday · 10:30');});
+test('callback example uses fictional presets without requiring appointment time',()=>{let s=change(initial(),'intent','callback');s=change(s,'channel','chat');s=change(s,'request');assert.equal(s.hospital.requests[0].slot,'Reception callback');assert.equal(s.hospital.requests[0].channel,'chat');});
+test('stock inward does not increase on-hand before a permitted approval',()=>{let s=change(initial(),'receipt');assert.equal(s.distribution.stock.kukatpally,120);s=change(s,'role','godown');assert.throws(()=>change(s,'approve'),/branch manager/);s=change(s,'role','branch');s=change(s,'approve');assert.equal(s.distribution.stock.kukatpally,160);assert.throws(()=>change(s,'approve'),/receipt first/);});
+test('partial transfer conserves received plus in-transit quantities',()=>{let s=change(initial(),'transfer');assert.equal(s.distribution.stock.kukatpally,80);assert.equal(s.distribution.stock.miyapur,90);assert.equal(Object.values(s.distribution.stock).reduce((a,b)=>a+b,0)+10,220);assert.throws(()=>change(s,'transfer'),/already recorded/);});
+test('dispatch reduces actual sample on-hand and prevents negative stock',()=>{let s=initial();for(let i=0;i<12;i++)s=change(s,'dispatch');assert.equal(s.distribution.stock.kukatpally,0);assert.throws(()=>change(s,'dispatch'),/Not enough/);});
+test('procurement reaches a planner decision without inventing a placed order',()=>{let s=initial();for(let i=0;i<3;i++)s=change(s,'procurement');assert.equal(s.manufacturing.stage,3);assert.throws(()=>change(s,'procurement'),/planner decision/);});
+test('reset removes local sample requests and changes without mutating prior state',()=>{const before=initial();const after=change(before,'receipt');assert.equal(before.distribution.receipt,'none');assert.equal(change(after,'reset').distribution.receipt,'none');});
+test('homepage leads with visible product journeys and explicitly marks their scope',()=>{const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.ok(html.indexOf('Hospital AI receptionist')<html.indexOf('Order-to-Delivery Diagnostic'));assert.match(html,/data-product-journeys/);assert.match(html,/Interactive examples · no live business data/);assert.match(html,/do not send messages, place orders or book appointments/);assert.match(html,/data-journey="hospital"/);assert.match(html,/data-journey="distribution"/);assert.match(html,/data-journey="manufacturing"/);});
+test('rendered controls carry hospital requests into the log and restrict the godown preview',()=>{
+  const handlers={},panel={innerHTML:'',setAttribute(){},querySelector(){return null;}},feedback={textContent:''};
+  const tabs=['hospital','distribution','manufacturing'].map(id=>({dataset:{journey:id},setAttribute(){},focus(){}}));
+  const root={querySelector:s=>s==='[data-journey-panel]'?panel:s==='[data-journey-feedback]'?feedback:tabs.find(t=>s.includes(t.dataset.journey)),querySelectorAll:()=>tabs,addEventListener:(name,fn)=>{handlers[name]=fn;}};
+  const ui=vm.createContext({URL,URLSearchParams,location:{search:'',href:'https://leanovaopexsolutions.com/'},history:{replaceState(){}},document:{querySelector:()=>root,querySelectorAll:()=>[]}});
+  vm.runInContext(fs.readFileSync(new URL('../journey-engine.js',import.meta.url),'utf8'),ui);
+  vm.runInContext(fs.readFileSync(new URL('../product-journeys.js',import.meta.url),'utf8'),ui);
+  assert.match(panel.innerHTML,/Hospital AI receptionist/);
+  const action=(name,value)=>handlers.click({target:{closest:selector=>selector==='[data-journey]'?null:{dataset:{pjAction:name,pjValue:value}}}});
+  action('slot','Monday · 10:30');action('request');assert.match(panel.innerHTML,/H-104/);assert.match(panel.innerHTML,/Reception review/);assert.match(feedback.textContent,/No appointment/);
+  handlers.click({target:{closest:selector=>selector==='[data-journey]'?tabs[1]:null}});
+  action('role','godown');assert.match(panel.innerHTML,/Assigned godown only/);assert.doesNotMatch(panel.innerHTML,/Miyapur|LB Nagar|220/);
+  action('reset');assert.match(feedback.textContent,/reset/);
+});

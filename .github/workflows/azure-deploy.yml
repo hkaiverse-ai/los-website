@@ -27,7 +27,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
-      - run: node --test tests/public-server.test.mjs
+      - run: node --test tests/public-server.test.mjs tests/product-journeys.test.mjs
       - run: python3 -m unittest discover -s tests -p 'test_aca_website*.py' -v
   deploy:
     concurrency:
