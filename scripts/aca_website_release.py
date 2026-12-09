@@ -20,7 +20,7 @@ REGISTRY = "leanovaprodacr261209.azurecr.io"
 SCOPE = ["--name", APP, "--resource-group", GROUP, "--subscription", SUBSCRIPTION]
 HOST_ROUTES = {
     "sales.leanovaopexsolutions.com": "Every enquiry.",
-    "inventory.leanovaopexsolutions.com": "Know your stock.",
+    "inventory.leanovaopexsolutions.com": "quantity-engine.js",
     "store.leanovaopexsolutions.com": "A website that helps",
 }
 
@@ -150,7 +150,7 @@ def wait_ready(expected: str, image: str, *, timeout: int = 240,
         sleep(5)
 
 
-def route_checks(fqdn: str) -> dict[str, Any]:
+def route_checks(fqdn: str, *, allow_previous_inventory: bool = False) -> dict[str, Any]:
     if not re.fullmatch(r"[a-z0-9.-]+\.azurecontainerapps\.io", fqdn):
         raise Held("Unexpected ACA hostname")
     # Verify actual HTTPS/SNI endpoints; apex DNS migration is independent of
@@ -173,7 +173,10 @@ def route_checks(fqdn: str) -> dict[str, Any]:
         url = "https://" + host + "/"
         with urllib.request.urlopen(url, timeout=30) as response:
             body = response.read(1_000_000).decode("utf-8")
-            if response.status != 200 or response.geturl() != url or expected not in body:
+            matches = expected in body
+            if allow_previous_inventory and host == "inventory.leanovaopexsolutions.com":
+                matches = matches or ("Know your stock." in body and "workspace-engine.js" in body)
+            if response.status != 200 or response.geturl() != url or not matches:
                 raise Held("A website HTTPS route failed verification")
     with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=20) as response:
         if response.status != 200 or response.read(100).strip() != b"ok":
@@ -243,7 +246,7 @@ def deploy(image: str, suffix: str) -> dict[str, Any]:
         az(["containerapp", "update", *SCOPE, "--image", before["image"],
             "--revision-suffix", rollback_suffix])
         recovered = wait_ready(APP + "--" + rollback_suffix, before["image"])
-        route_checks(recovered["fqdn"])
+        route_checks(recovered["fqdn"], allow_previous_inventory=True)
         raise Held("Release failed; previous image restored and verified") from primary
     return {"status": "DEPLOYED", "revision": expected, "image": image, "routes": routes,
             "retirement": cleanup(expected_serving=expected, expected_image=image)}
