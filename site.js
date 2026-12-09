@@ -53,15 +53,14 @@
   /* Leanova Voice has its own Azure Container Apps hostname. */
   var VOICE = 'https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io/';
   var NAV = [
+    {label:'Services', links:[['hospital','index.html?journey=hospital#solutions','Hospital reception'],['distribution','index.html?journey=distribution#solutions','Distribution & sales'],['manufacturing','index.html?journey=manufacturing#solutions','Manufacturing procurement'],['services','services.html','All services'],['lean','lean-consultants-hyderabad.html','Lean consulting'],['diagnostic','order-to-delivery-diagnostic.html','Order-to-Delivery Diagnostic'],['agents','ai-agents-microsoft-foundry.html','AI agents & automation'],['about','about.html','About Leanova'],['work','work.html','Our work'],['asf','asf.html','ASF™ framework']]},
     {label:'Products', links:[['voice',VOICE,'Voice AI · application'],['sales','sales.html','Sales · design example'],['inventory','inventory.html','Inventory · workflow example'],['store','store.html','Store · design example']]},
-    {label:'Solutions', links:[['hospital','index.html?journey=hospital#solutions','Hospital reception'],['distribution','index.html?journey=distribution#solutions','Distribution & sales'],['manufacturing','index.html?journey=manufacturing#solutions','Manufacturing procurement'],['services','services.html','All services'],['lean','lean-consultants-hyderabad.html','Lean consulting'],['diagnostic','order-to-delivery-diagnostic.html','Order-to-Delivery Diagnostic'],['agents','ai-agents-microsoft-foundry.html','AI agents & automation']]},
-    {label:'Industries', links:[['industries','industries.html','Industries we work with'],['hospital','index.html?journey=hospital#solutions','Healthcare example'],['distribution','index.html?journey=distribution#solutions','Distribution example'],['manufacturing','index.html?journey=manufacturing#solutions','Manufacturing example']]},
-    {label:'Company', links:[['about','about.html','About Leanova'],['founder','founder.html','Founder'],['work','work.html','Our work'],['asf','asf.html','ASF™ framework']]}
+    {label:'Industries', links:[['industries','industries.html','Industries we work with'],['hospital','index.html?journey=hospital#solutions','Healthcare example'],['distribution','index.html?journey=distribution#solutions','Distribution example'],['manufacturing','index.html?journey=manufacturing#solutions','Manufacturing example']]}
   ];
   function navigationMarkup() {
-    return NAV.map(function(group){return '<details class="mn-group"><summary>'+group.label+'</summary><div class="mn-panel">'+group.links.map(function(n){return '<a href="'+n[1]+'"'+(n[0]===page?' aria-current="page"':'')+'>'+n[2]+'</a>';}).join('')+'</div></details>';}).join('') + '<a class="mn-direct" href="contact.html"'+(page==='contact'?' aria-current="page"':'')+'>Contact</a><a class="mn-voice" href="'+VOICE+'">Open Voice AI <span aria-hidden="true">↗</span></a>';
+    return NAV.map(function(group){return '<details class="mn-group"><summary>'+group.label+'</summary><div class="mn-panel">'+group.links.map(function(n){return '<a href="'+n[1]+'"'+(n[0]===page?' aria-current="page"':'')+'>'+n[2]+'</a>';}).join('')+'</div></details>';}).join('') + '<a class="mn-direct" href="lean-consultants-hyderabad.html">Lean consulting</a><a class="mn-direct" href="founder.html">Founder</a><a class="mn-direct" href="contact.html"'+(page==='contact'?' aria-current="page"':'')+'>Contact</a><a class="mn-voice" href="'+VOICE+'">Open Voice AI <span aria-hidden="true">↗</span></a>';
   }
-  var navCss=document.createElement('link');navCss.rel='stylesheet';navCss.href='marketing-nav.css?v=1';document.head.appendChild(navCss);
+  var navCss=document.createElement('link');navCss.rel='stylesheet';navCss.href='marketing-nav.css?v=2';document.head.appendChild(navCss);
 
   var head = document.getElementById('site-header');
   if (head) {
@@ -370,7 +369,7 @@
   /* Site assistant: chat + ElevenLabs voice agent (see assistant.js). */
   var assistantCss = document.createElement('link');
   assistantCss.rel = 'stylesheet';
-  assistantCss.href = 'assistant.css?v=3';
+  assistantCss.href = 'assistant.css?v=4';
   document.head.appendChild(assistantCss);
   var assistant = document.createElement('script');
   assistant.src = 'assistant.js?v=11';
