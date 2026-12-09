@@ -1,0 +1,277 @@
+"""Leanova's static-only ACA release and daily revision reconciliation.
+
+No HK app, application API, identity grant, scale setting, revision deletion or
+registry retention operation is reachable from this fixed-scope entry point.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import time
+import urllib.request
+from typing import Any, Callable
+
+SUBSCRIPTION = "7d6b911f-a222-42ae-89e5-f95bd67389a1"
+GROUP = "leanova-prod-rg"
+APP = "leanova-website"
+REGISTRY = "leanovaprodacr261209.azurecr.io"
+SCOPE = ["--name", APP, "--resource-group", GROUP, "--subscription", SUBSCRIPTION]
+HOST_ROUTES = {
+    "sales.leanovaopexsolutions.com": "Every enquiry.",
+    "inventory.leanovaopexsolutions.com": "Know your stock.",
+    "store.leanovaopexsolutions.com": "A website that helps",
+}
+
+MAIN_HOSTS = ("leanovaopexsolutions.com", "www.leanovaopexsolutions.com")
+
+
+class Held(RuntimeError):
+    pass
+
+
+def az(args: list[str]) -> Any:
+    result = subprocess.run(["az", *args, "--only-show-errors", "--output", "json"],
+                            check=True, capture_output=True, text=True, timeout=600)
+    return json.loads(result.stdout or "null")
+
+
+def app() -> dict[str, Any]:
+    return az(["containerapp", "show", *SCOPE])
+
+
+def revisions() -> list[dict[str, Any]]:
+    return az(["containerapp", "revision", "list", *SCOPE])
+
+
+def inspect(value: dict[str, Any], rows: list[dict[str, Any]], *, allow_stopped: bool = False) -> dict[str, Any]:
+    """Resolve default traffic, labels and readiness without inferring null as zero."""
+    try:
+        properties = value["properties"]
+        if value.get("name") != APP or properties["configuration"]["activeRevisionsMode"] != "Single":
+            raise Held("Static website cleanup requires the exact app in Single mode")
+        ready, latest = properties["latestReadyRevisionName"], properties["latestRevisionName"]
+        if not ready or latest != ready:
+            raise Held("A new revision is still reconciling; cleanup cannot run")
+        by_name = {row["name"]: row for row in rows}
+        if len(by_name) != len(rows):
+            raise Held("Duplicate revision names")
+        serving = by_name[ready]["properties"]
+        if serving.get("active") is not True or serving.get("healthState") != "Healthy":
+            raise Held("Serving revision health or activity is unknown")
+        allowed_states = {"Running", "RunningAtMaxScale"}
+        if allow_stopped:
+            allowed_states.add("Stopped")
+        if serving.get("runningState") not in allowed_states:
+            raise Held("Serving revision running state is not admitted")
+        labels, total, weights = set(), 0, {}
+        traffic = properties["configuration"]["ingress"]["traffic"]
+        if not isinstance(traffic, list) or not traffic:
+            raise Held("Traffic is unknown")
+        for row in traffic:
+            weight = row.get("weight")
+            if type(weight) is not int or not 0 <= weight <= 100:
+                raise Held("Traffic weight is unknown")
+            name = row.get("revisionName")
+            if row.get("latestRevision") is True:
+                if name and name != ready:
+                    raise Held("Latest traffic route disagrees")
+                name = ready
+            if not isinstance(name, str) or name not in by_name or name in weights:
+                raise Held("Traffic route is incomplete or duplicated")
+            weights[name] = weight
+            total += weight
+            label = row.get("label")
+            if label not in (None, ""):
+                if not isinstance(label, str):
+                    raise Held("Label route is unknown")
+                labels.add(name)
+        if total != 100 or weights.get(ready) != 100:
+            raise Held("Cutover is not exactly 100 percent to the ready revision")
+        candidates = []
+        for row in rows:
+            active = row["properties"].get("active")
+            if type(active) is not bool:
+                raise Held("Revision activity is unknown")
+            if active and row["name"] != ready and row["name"] not in labels:
+                candidates.append(row["name"])
+        containers = serving["template"]["containers"]
+        if len(containers) != 1:
+            raise Held("Expected one static website container")
+        return {"serving": ready, "image": containers[0]["image"],
+                "protected": sorted(labels), "candidates": sorted(candidates),
+                "fqdn": properties["configuration"]["ingress"]["fqdn"]}
+    except (KeyError, TypeError, IndexError) as exc:
+        raise Held("Incomplete website snapshot") from exc
+
+
+def ready_snapshot(*, timeout: int = 90,
+                   sleep: Callable[[float], None] = time.sleep) -> dict[str, Any]:
+    value, rows = app(), revisions()
+    try:
+        return inspect(value, rows)
+    except Held:
+        # Only a fully validated healthy, active, 100%-serving Stopped revision
+        # qualifies for a scale-to-zero wake request. Unknown states still fail.
+        state = inspect(value, rows, allow_stopped=True)
+    fqdn = state["fqdn"]
+    if not re.fullmatch(r"[a-z0-9.-]+\.azurecontainerapps\.io", fqdn):
+        raise Held("Unexpected ACA hostname")
+    with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=30) as response:
+        if response.status != 200 or response.read(100).strip() != b"ok":
+            raise Held("Website wake readiness endpoint failed")
+    deadline = time.monotonic() + timeout
+    while True:
+        value, rows = app(), revisions()
+        fresh = inspect(value, rows, allow_stopped=True)
+        if (fresh["serving"], fresh["image"]) != (state["serving"], state["image"]):
+            raise Held("Serving release changed while waking the website")
+        try:
+            return inspect(value, rows)
+        except Held:
+            if time.monotonic() >= deadline:
+                raise Held("Website did not resume a verified running state")
+            sleep(3)
+
+
+def wait_ready(expected: str, image: str, *, timeout: int = 240,
+               sleep: Callable[[float], None] = time.sleep) -> dict[str, Any]:
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            state = inspect(app(), revisions())
+            if state["serving"] == expected and state["image"] == image:
+                return state
+        except Held:
+            pass
+        if time.monotonic() >= deadline:
+            raise Held("Expected website revision did not become healthy at 100 percent")
+        sleep(5)
+
+
+def route_checks(fqdn: str) -> dict[str, Any]:
+    if not re.fullmatch(r"[a-z0-9.-]+\.azurecontainerapps\.io", fqdn):
+        raise Held("Unexpected ACA hostname")
+    # Verify actual HTTPS/SNI endpoints; apex DNS migration is independent of
+    # proving the container's homepage and the three active service domains.
+    current = app()
+    ingress = current["properties"]["configuration"]["ingress"]
+    if current.get("name") != APP or ingress.get("fqdn") != fqdn:
+        raise Held("Website ingress changed before route verification")
+    bindings = ingress.get("customDomains") or []
+    if not isinstance(bindings, list):
+        raise Held("Website domain bindings are unknown")
+    bound = {row.get("name") for row in bindings
+             if isinstance(row, dict) and row.get("bindingType") == "SniEnabled"
+             and row.get("certificateId")}
+    routes = {fqdn: "Lean consulting", **HOST_ROUTES}
+    for host in MAIN_HOSTS:
+        if host in bound:
+            routes[host] = "Lean consulting"
+    for host, expected in routes.items():
+        url = "https://" + host + "/"
+        with urllib.request.urlopen(url, timeout=30) as response:
+            body = response.read(1_000_000).decode("utf-8")
+            if response.status != 200 or response.geturl() != url or expected not in body:
+                raise Held("A website HTTPS route failed verification")
+    with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=20) as response:
+        if response.status != 200 or response.read(100).strip() != b"ok":
+            raise Held("Website readiness endpoint failed")
+    return {"verified_https_hosts": list(routes),
+            "main_domain_pending": [host for host in MAIN_HOSTS if host not in bound]}
+
+
+def cleanup(*, expected_serving: str | None = None,
+            expected_image: str | None = None) -> dict[str, Any]:
+    initial = ready_snapshot()
+    if ((expected_serving is not None and initial["serving"] != expected_serving)
+            or (expected_image is not None and initial["image"] != expected_image)):
+        raise Held("The release changed before post-deploy retirement")
+    changed = []
+    for target in initial["candidates"]:
+        # Re-read both authorities immediately before every single write.
+        fresh = inspect(app(), revisions())
+        if (fresh["serving"], fresh["image"]) != (initial["serving"], initial["image"]):
+            raise Held("Serving revision changed during cleanup")
+        if target not in fresh["candidates"]:
+            continue
+        az(["containerapp", "revision", "deactivate", *SCOPE, "--revision", target])
+        deadline = time.monotonic() + 90
+        while True:
+            value, rows = app(), revisions()
+            after = inspect(value, rows)
+            if (after["serving"], after["image"]) != (initial["serving"], initial["image"]):
+                raise Held("Serving revision changed after deactivation")
+            target_row = next((row for row in rows if row["name"] == target), None)
+            if target_row is None:
+                raise Held("Retired revision history unexpectedly disappeared")
+            replicas = az(["containerapp", "replica", "list", *SCOPE, "--revision", target])
+            if target_row["properties"].get("active") is False and replicas == []:
+                changed.append(target)
+                break
+            if time.monotonic() >= deadline:
+                raise Held("Retired replica drain was not confirmed; no next target")
+            time.sleep(3)
+    return {"status": "CLEAN", "serving": initial["serving"], "deactivated": changed,
+            "history_deleted": False, "scale_changed": False}
+
+
+def deploy(image: str, suffix: str) -> dict[str, Any]:
+    if not re.fullmatch(re.escape(REGISTRY) + r"/leanova-website@sha256:[a-f0-9]{64}", image):
+        raise Held("An exact image digest in the dedicated registry is required")
+    if not re.fullmatch(r"rel-[a-f0-9]{12}-[1-9][0-9]*-[1-9][0-9]*", suffix):
+        raise Held("Unexpected release identity")
+    before = ready_snapshot()
+    if "@sha256:" not in before["image"]:
+        raise Held("Rollback image must already be pinned by digest")
+    expected = APP + "--" + suffix
+    try:
+        az(["containerapp", "update", *SCOPE, "--image", image, "--revision-suffix", suffix])
+        state = wait_ready(expected, image)
+        routes = route_checks(state["fqdn"])
+    except Exception as primary:
+        # Only roll back a revision this invocation owns; never overwrite a
+        # concurrent manual release, and never retry an unknown mutation.
+        current = app()
+        latest = current["properties"].get("latestRevisionName")
+        if latest == before["serving"]:
+            raise Held("Deployment failed before replacing the previous serving revision") from primary
+        if latest != expected:
+            raise Held("Unknown concurrent release; no rollback write admitted") from primary
+        rollback_suffix = suffix.replace("rel-", "rb-", 1)
+        az(["containerapp", "update", *SCOPE, "--image", before["image"],
+            "--revision-suffix", rollback_suffix])
+        recovered = wait_ready(APP + "--" + rollback_suffix, before["image"])
+        route_checks(recovered["fqdn"])
+        raise Held("Release failed; previous image restored and verified") from primary
+    return {"status": "DEPLOYED", "revision": expected, "image": image, "routes": routes,
+            "retirement": cleanup(expected_serving=expected, expected_image=image)}
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=["deploy", "cleanup"])
+    parser.add_argument("--image")
+    parser.add_argument("--suffix")
+    parser.add_argument("--receipt", required=True)
+    args = parser.parse_args()
+    try:
+        result = deploy(args.image or "", args.suffix or "") if args.action == "deploy" else cleanup()
+        code = 0
+    except Exception as error:
+        # Held messages originate only from fixed strings in this controller.
+        # Never print provider response bodies, environment or credentials.
+        reason = str(error) if isinstance(error, Held) else type(error).__name__
+        result, code = {"status": "FAILED_OR_UNKNOWN", "action": args.action,
+                        "reason": reason,
+                        "retry": "Inspect the native state before retrying"}, 1
+        print("::error title=Website ACA operation incomplete::See the saved receipt and inspect native state before retrying.")
+    from pathlib import Path
+    Path(args.receipt).write_text(json.dumps(result, sort_keys=True) + "\n")
+    print(json.dumps(result, sort_keys=True))
+    return code
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

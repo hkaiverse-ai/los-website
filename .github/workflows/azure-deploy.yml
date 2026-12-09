@@ -1,68 +1,108 @@
-# Tests the sign-in server on every push and pull request. On main, also deploys the website to
-# Azure App Service (Linux) with a passwordless login (OpenID Connect): no secret is stored anywhere.
-# It runs only when the repository has these Actions variables (Settings > Secrets and variables > Actions):
-#   AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID   (the Entra app "Leanova website - GitHub deploy")
-#   AZURE_WEBAPP_NAME (optional, default leanova-website)
-# That Entra app trusts only this repository's "production" environment and may only update the
-# leanova-website Web App (role Website Contributor on that app).
-# Sign-in settings (SESSION_SECRET, GOOGLE_CLIENT_SECRET, ...) live in App Service > Environment variables,
-# never in this repository.
-name: Test and deploy to Azure
-
+name: Test and deploy website to Azure Container Apps
 on:
   push:
     branches: [main]
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-  id-token: write   # for the passwordless Azure login
-
 concurrency:
-  group: azure-deploy-${{ github.ref }}
+  group: leanova-website-ci-${{ github.ref }}
   cancel-in-progress: false
-
+env:
+  AZURE_CLIENT_ID: a03fd15d-b2fd-45bf-ad2b-9357f9c20db7
+  AZURE_TENANT_ID: 63223e79-8a46-4789-b841-61de526e1b92
+  AZURE_SUBSCRIPTION_ID: 7d6b911f-a222-42ae-89e5-f95bd67389a1
+  ACR: leanovaprodacr261209
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm test
-
+      - run: node --test tests/public-server.test.mjs
+      - run: python3 -m unittest discover -s tests -p 'test_aca_website*.py' -v
   deploy:
+    concurrency:
+      group: leanova-website-production
+      cancel-in-progress: false
     needs: test
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_CLIENT_ID != ''
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     environment: production
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
         with:
-          node-version: 22
-          cache: npm
-      # production packages only; the zip is run as-is (no build on the server)
-      - run: npm ci --omit=dev
-      - run: zip -qr app.zip . -x '.git/*' '.github/*' 'server/test/*' 'data/*' '.env' '.claude/*' 'CNAME'
-      - uses: azure/login@v2
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Refuse stale source before credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - name: Azure login for the dedicated website identity
+        uses: azure/login@v2
         with:
-          client-id: ${{ vars.AZURE_CLIENT_ID }}
-          tenant-id: ${{ vars.AZURE_TENANT_ID }}
-          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-      - uses: azure/webapps-deploy@v3
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Ensure the Container Apps CLI is available
+        run: az extension show --name containerapp --only-show-errors >/dev/null 2>&1 || az extension add --name containerapp --only-show-errors
+      - name: Build the exact source in the dedicated registry
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          tag="leanova-website:${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          log="$RUNNER_TEMP/website-acr-build.log"
+          set +e
+          az acr build --subscription "$AZURE_SUBSCRIPTION_ID" --registry "$ACR" \
+            --image "$tag" --file Dockerfile . 2>&1 | tee "$log"
+          status=${PIPESTATUS[0]}
+          set -e
+          run_id="$(sed -nE 's/.*Queued a build with ID: ([A-Za-z0-9._-]+).*/\1/p' "$log" | tail -1)"
+          [[ "$run_id" =~ ^[A-Za-z0-9._-]+$ ]]
+          test "$status" -eq 0
+          az acr task show-run --subscription "$AZURE_SUBSCRIPTION_ID" \
+            --registry "$ACR" --run-id "$run_id" --output json > "$RUNNER_TEMP/website-build.json"
+          digest="$(python3 - "$RUNNER_TEMP/website-build.json" "${tag#*:}" <<'PY'
+          import json, re, sys
+          doc = json.load(open(sys.argv[1]))
+          assert doc['status'] == 'Succeeded'
+          rows = [r for r in doc['outputImages'] if r['repository'] == 'leanova-website' and r['tag'] == sys.argv[2]]
+          assert len(rows) == 1 and re.fullmatch(r'sha256:[a-f0-9]{64}', rows[0]['digest'])
+          print(rows[0]['digest'])
+          PY
+          )"
+          printf 'image=%s.azurecr.io/leanova-website@%s\n' "$ACR" "$digest" >> "$GITHUB_OUTPUT"
+          printf 'suffix=rel-%s-%s-%s\n' "${GITHUB_SHA:0:12}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      - name: Deploy, verify branded routes and retire stale static revisions
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+          SUFFIX: ${{ steps.image.outputs.suffix }}
+        run: >-
+          python3 scripts/aca_website_release.py deploy --image "$IMAGE" --suffix "$SUFFIX"
+          --receipt "$RUNNER_TEMP/website-release.json"
+      - name: Save actual release evidence
+        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          app-name: ${{ vars.AZURE_WEBAPP_NAME || 'leanova-website' }}
-          package: app.zip
-          clean: true
-      # the site must answer after the deploy
-      - run: |
-          for i in $(seq 1 30); do
-            [ "$(curl -s -o /dev/null -w '%{http_code}' https://${{ vars.AZURE_WEBAPP_NAME || 'leanova-website' }}.azurewebsites.net/healthz)" = 200 ] && exit 0
-            sleep 10
-          done
-          echo "The website did not come back after the deploy." && exit 1
+          name: leanova-website-release-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/website-build.json
+            ${{ runner.temp }}/website-release.json
+          if-no-files-found: warn
+          retention-days: 30

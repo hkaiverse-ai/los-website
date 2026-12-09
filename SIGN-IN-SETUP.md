@@ -1,3 +1,21 @@
+# Current public deployment — 9 December 2026
+
+The public Leanova website runs as a **static marketing site on Azure Container Apps**. The deployed `Dockerfile` runs `public-server.mjs`; it does not include or run the optional account backend in `server/`. Website account APIs, provider callbacks and website sessions are **not enabled**. The header hides its sign-in entry when the account service is unavailable, and the account page explains this status.
+
+Sales, inventory and store pages describe services and show explicitly illustrative workflows. They are not authenticated customer workspaces. Use the contact page to request a walkthrough or discuss a configured workspace.
+
+Leanova Voice is a separate application at `https://voiceai.leanovaopexsolutions.com`. Its authentication, provider registrations and callbacks belong to that application. The public marketing site does not sign visitors into Voice or HK products. Do not register marketing-site Google or Microsoft callbacks as a substitute for a product application's actual callback configuration.
+
+The optional website account server is retained as source and its tests still run. Enabling it would require a separately reviewed deployment, persistent account storage, provider configuration and end-to-end sign-in verification. No provider is claimed operational by the static deployment.
+
+Deployment and daily revision reconciliation are defined in `.github/workflows/azure-deploy.yml` and `.github/workflows/website-revision-cleanup.yml`. These target Azure Container Apps, not Azure Web Apps.
+
+---
+
+## Historical optional account-server instructions
+
+**The instructions below describe the earlier, optional Web App design. They are retained for reference and are not the current deployment procedure. Do not create a Web App or use its former callback URLs for the current Container Apps website.**
+
 # Sign in with Google, Microsoft and Apple: setup
 
 The website has an optional account: **Sign in** in the header, a **My account** page, and the contact
