@@ -127,6 +127,66 @@ class GuardTests(unittest.TestCase):
             with self.assertRaisesRegex(m.Held,'concurrent'):m.deploy(NEW,SUFFIX)
             self.assertEqual(az.call_count,1)
 
+    def test_https_routes_verify_default_and_services_without_unbound_apex(self):
+        value, _ = snapshot()
+        calls = []
+        def response(url, timeout):
+            calls.append(url)
+            class Reply:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *args): return False
+                def geturl(self): return url
+                def read(self, limit):
+                    if url.endswith('/healthz'): return b'ok\n'
+                    host = url.split('/')[2]
+                    return m.HOST_ROUTES.get(host, 'Lean consulting').encode()
+            return Reply()
+        with patch.object(m, 'app', return_value=value), patch.object(m.urllib.request, 'urlopen', side_effect=response):
+            receipt = m.route_checks('leanova.example.azurecontainerapps.io')
+        self.assertEqual(receipt['main_domain_pending'], list(m.MAIN_HOSTS))
+        self.assertEqual(len(calls), 5)
+        for host in m.HOST_ROUTES:
+            self.assertIn('https://' + host + '/', calls)
+        self.assertNotIn('https://leanovaopexsolutions.com/', calls)
+
+    def test_bound_apex_and_www_are_verified_using_their_real_https_hosts(self):
+        value, _ = snapshot()
+        value['properties']['configuration']['ingress']['customDomains'] = [
+            {'name': host, 'bindingType': 'SniEnabled', 'certificateId': '/certificate'}
+            for host in m.MAIN_HOSTS]
+        def response(url, timeout):
+            class Reply:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *args): return False
+                def geturl(self): return url
+                def read(self, limit):
+                    return b'ok' if url.endswith('/healthz') else m.HOST_ROUTES.get(url.split('/')[2], 'Lean consulting').encode()
+            return Reply()
+        with patch.object(m, 'app', return_value=value), patch.object(m.urllib.request, 'urlopen', side_effect=response) as http:
+            receipt = m.route_checks('leanova.example.azurecontainerapps.io')
+        self.assertEqual(receipt['main_domain_pending'], [])
+        for host in m.MAIN_HOSTS:
+            self.assertIn('https://' + host + '/', [call.args[0] for call in http.call_args_list])
+
+    def test_required_service_route_failure_is_not_downgraded_to_pending_dns(self):
+        value, _ = snapshot()
+        def response(url, timeout):
+            if 'sales.leanovaopexsolutions.com' in url:
+                raise RuntimeError('service unavailable')
+            class Reply:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *args): return False
+                def geturl(self): return url
+                def read(self, limit): return b'Lean consulting'
+            return Reply()
+        with patch.object(m, 'app', return_value=value), patch.object(m.urllib.request, 'urlopen', side_effect=response) as http:
+            with self.assertRaises(RuntimeError):
+                m.route_checks('leanova.example.azurecontainerapps.io')
+        self.assertEqual(http.call_count, 2)
+
     def test_workflows_share_exclusion_identity_and_cleanup_script(self):
         deploy=(ROOT/'.github/workflows/azure-deploy.yml').read_text()
         daily=(ROOT/'.github/workflows/website-revision-cleanup.yml').read_text()

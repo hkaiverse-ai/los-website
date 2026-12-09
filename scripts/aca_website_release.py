@@ -19,11 +19,12 @@ APP = "leanova-website"
 REGISTRY = "leanovaprodacr261209.azurecr.io"
 SCOPE = ["--name", APP, "--resource-group", GROUP, "--subscription", SUBSCRIPTION]
 HOST_ROUTES = {
-    "leanovaopexsolutions.com": "Lean consulting",
     "sales.leanovaopexsolutions.com": "Every enquiry.",
     "inventory.leanovaopexsolutions.com": "Know your stock.",
     "store.leanovaopexsolutions.com": "A website that helps",
 }
+
+MAIN_HOSTS = ("leanovaopexsolutions.com", "www.leanovaopexsolutions.com")
 
 
 class Held(RuntimeError):
@@ -117,20 +118,36 @@ def wait_ready(expected: str, image: str, *, timeout: int = 240,
         sleep(5)
 
 
-def route_checks(fqdn: str) -> None:
+def route_checks(fqdn: str) -> dict[str, Any]:
     if not re.fullmatch(r"[a-z0-9.-]+\.azurecontainerapps\.io", fqdn):
         raise Held("Unexpected ACA hostname")
-    # HTTPS certificate is checked for the actual ACA endpoint; Host checks the
-    # configured branded root routing through the same app ingress.
-    for host, expected in HOST_ROUTES.items():
-        request = urllib.request.Request("https://" + fqdn + "/", headers={"Host": host})
-        with urllib.request.urlopen(request, timeout=30) as response:
+    # Verify actual HTTPS/SNI endpoints; apex DNS migration is independent of
+    # proving the container's homepage and the three active service domains.
+    current = app()
+    ingress = current["properties"]["configuration"]["ingress"]
+    if current.get("name") != APP or ingress.get("fqdn") != fqdn:
+        raise Held("Website ingress changed before route verification")
+    bindings = ingress.get("customDomains") or []
+    if not isinstance(bindings, list):
+        raise Held("Website domain bindings are unknown")
+    bound = {row.get("name") for row in bindings
+             if isinstance(row, dict) and row.get("bindingType") == "SniEnabled"
+             and row.get("certificateId")}
+    routes = {fqdn: "Lean consulting", **HOST_ROUTES}
+    for host in MAIN_HOSTS:
+        if host in bound:
+            routes[host] = "Lean consulting"
+    for host, expected in routes.items():
+        url = "https://" + host + "/"
+        with urllib.request.urlopen(url, timeout=30) as response:
             body = response.read(1_000_000).decode("utf-8")
-            if response.status != 200 or expected not in body:
-                raise Held("A branded website route failed verification")
+            if response.status != 200 or response.geturl() != url or expected not in body:
+                raise Held("A website HTTPS route failed verification")
     with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=20) as response:
         if response.status != 200 or response.read(100).strip() != b"ok":
             raise Held("Website readiness endpoint failed")
+    return {"verified_https_hosts": list(routes),
+            "main_domain_pending": [host for host in MAIN_HOSTS if host not in bound]}
 
 
 def cleanup(*, expected_serving: str | None = None,
@@ -180,7 +197,7 @@ def deploy(image: str, suffix: str) -> dict[str, Any]:
     try:
         az(["containerapp", "update", *SCOPE, "--image", image, "--revision-suffix", suffix])
         state = wait_ready(expected, image)
-        route_checks(state["fqdn"])
+        routes = route_checks(state["fqdn"])
     except Exception as primary:
         # Only roll back a revision this invocation owns; never overwrite a
         # concurrent manual release, and never retry an unknown mutation.
@@ -196,7 +213,7 @@ def deploy(image: str, suffix: str) -> dict[str, Any]:
         recovered = wait_ready(APP + "--" + rollback_suffix, before["image"])
         route_checks(recovered["fqdn"])
         raise Held("Release failed; previous image restored and verified") from primary
-    return {"status": "DEPLOYED", "revision": expected, "image": image,
+    return {"status": "DEPLOYED", "revision": expected, "image": image, "routes": routes,
             "retirement": cleanup(expected_serving=expected, expected_image=image)}
 
 
