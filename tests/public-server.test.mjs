@@ -36,7 +36,7 @@ test('static account page explains unavailable accounts without a false connecte
   const {elements,redirect}=await accountPage(null,'?connected=google');
   assert.equal(redirect,null);
   assert.match(elements.get('acct-who').innerHTML,/Website accounts are not enabled/);
-  assert.match(elements.get('acct-who').innerHTML,/voiceai\.leanovaopexsolutions\.com/);
+  assert.match(elements.get('acct-who').innerHTML,/leanova-voiceai\.purplebeach-a3c08250\.centralindia\.azurecontainerapps\.io/);
   assert.equal(elements.get('acct-body').hidden,true);
   assert.equal(elements.get('acct-ok').textContent,'');
 });
