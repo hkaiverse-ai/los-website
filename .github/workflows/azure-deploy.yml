@@ -76,17 +76,8 @@ jobs:
           run_id="$(sed -nE 's/.*Queued a build with ID: ([A-Za-z0-9._-]+).*/\1/p' "$log" | tail -1)"
           [[ "$run_id" =~ ^[A-Za-z0-9._-]+$ ]]
           test "$status" -eq 0
-          az acr task show-run --subscription "$AZURE_SUBSCRIPTION_ID" \
-            --registry "$ACR" --run-id "$run_id" --output json > "$RUNNER_TEMP/website-build.json"
-          digest="$(python3 - "$RUNNER_TEMP/website-build.json" "${tag#*:}" <<'PY'
-          import json, re, sys
-          doc = json.load(open(sys.argv[1]))
-          assert doc['status'] == 'Succeeded'
-          rows = [r for r in doc['outputImages'] if r['repository'] == 'leanova-website' and r['tag'] == sys.argv[2]]
-          assert len(rows) == 1 and re.fullmatch(r'sha256:[a-f0-9]{64}', rows[0]['digest'])
-          print(rows[0]['digest'])
-          PY
-          )"
+          digest="$(python3 scripts/acr_build_receipt.py --run-id "$run_id" \
+            --tag "${tag#*:}" --receipt "$RUNNER_TEMP/website-build.json")"
           printf 'image=%s.azurecr.io/leanova-website@%s\n' "$ACR" "$digest" >> "$GITHUB_OUTPUT"
           printf 'suffix=rel-%s-%s-%s\n' "${GITHUB_SHA:0:12}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
       - name: Deploy, verify branded routes and retire stale static revisions
