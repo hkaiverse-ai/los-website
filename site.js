@@ -53,20 +53,15 @@
   /* Leanova Voice has its own Azure Container Apps hostname. */
   var VOICE = 'https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io/';
   var NAV = [
-    ['home', 'https://leanovaopexsolutions.com/', 'Home'],
-    ['founder', 'founder.html', 'Founder'],
-    ['about', 'about.html', 'About us'],
-    ['services', 'services.html', 'Services'],
-    ['solutions', 'https://leanovaopexsolutions.com/#solutions', 'Business solutions'],
-    ['lean', 'lean-consultants-hyderabad.html', 'Lean consulting'],
-    ['diagnostic', 'order-to-delivery-diagnostic.html', 'Diagnostic'],
-    ['agents', 'ai-agents-microsoft-foundry.html', 'AI agents'],
-    ['asf', 'asf.html', 'ASF\u2122'],
-    ['voice', VOICE, 'Leanova Voice'],
-    ['work', 'work.html', 'Our work'],
-    ['industries', 'industries.html', 'Industries'],
-    ['contact', 'contact.html', 'Contact us']
+    {label:'Products', links:[['voice',VOICE,'Voice AI · application'],['sales','sales.html','Sales · design example'],['inventory','inventory.html','Inventory · workflow example'],['store','store.html','Store · design example']]},
+    {label:'Solutions', links:[['hospital','index.html?journey=hospital#solutions','Hospital reception'],['distribution','index.html?journey=distribution#solutions','Distribution & sales'],['manufacturing','index.html?journey=manufacturing#solutions','Manufacturing procurement'],['services','services.html','All services'],['lean','lean-consultants-hyderabad.html','Lean consulting'],['diagnostic','order-to-delivery-diagnostic.html','Order-to-Delivery Diagnostic'],['agents','ai-agents-microsoft-foundry.html','AI agents & automation']]},
+    {label:'Industries', links:[['industries','industries.html','Industries we work with'],['hospital','index.html?journey=hospital#solutions','Healthcare example'],['distribution','index.html?journey=distribution#solutions','Distribution example'],['manufacturing','index.html?journey=manufacturing#solutions','Manufacturing example']]},
+    {label:'Company', links:[['about','about.html','About Leanova'],['founder','founder.html','Founder'],['work','work.html','Our work'],['asf','asf.html','ASF™ framework']]}
   ];
+  function navigationMarkup() {
+    return NAV.map(function(group){return '<details class="mn-group"><summary>'+group.label+'</summary><div class="mn-panel">'+group.links.map(function(n){return '<a href="'+n[1]+'"'+(n[0]===page?' aria-current="page"':'')+'>'+n[2]+'</a>';}).join('')+'</div></details>';}).join('') + '<a class="mn-direct" href="contact.html"'+(page==='contact'?' aria-current="page"':'')+'>Contact</a><a class="mn-voice" href="'+VOICE+'">Open Voice AI <span aria-hidden="true">↗</span></a>';
+  }
+  var navCss=document.createElement('link');navCss.rel='stylesheet';navCss.href='marketing-nav.css?v=1';document.head.appendChild(navCss);
 
   var head = document.getElementById('site-header');
   if (head) {
@@ -82,10 +77,7 @@
       '<a class="btn btn-gold btn-sm top-cta" href="contact.html#experts">Talk to our experts</a>' +
       '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>' +
       '<nav class="nav" id="nav" aria-label="Main"><div class="wrap nav-row">' +
-      NAV.map(function (n) {
-        return '<a href="' + n[1] + '"' + (n[0] === page ? ' aria-current="page"' : '') + (n[0] === 'asf' || n[0] === 'voice' ? ' class="nav-asf"' : '') + '>' + n[2] + '</a>';
-      }).join('') +
-      '<a class="btn btn-gold btn-sm nav-cta" href="contact.html#experts">Talk to our experts</a>' +
+      navigationMarkup() +
       '</div></nav></header>';
   }
 
@@ -98,7 +90,7 @@
       '<div class="social"><a href="' + LI + '" target="_blank" rel="noopener" aria-label="Leanova on LinkedIn (opens in a new tab)">' + icon('linkedin') + '</a>' +
       '<a href="' + IG + '" target="_blank" rel="noopener" aria-label="Leanova on Instagram (opens in a new tab)">' + icon('instagram') + '</a></div></div>' +
       '<div><h2>Company</h2><ul><li><a href="https://leanovaopexsolutions.com/">Home</a></li><li><a href="founder.html">Founder</a></li><li><a href="about.html">About us</a></li><li><a href="work.html#capabilities">Capabilities</a></li><li><a href="asf.html">ASF\u2122 Analysis Engine</a></li><li><a href="' + VOICE + '">Leanova Voice (AI receptionist)</a></li><li><a href="work.html">Our work</a></li><li><a href="work.html#studio">HKAIVERSE Capability Studio</a></li><li><a href="industries.html">Industries</a></li><li><a href="work.html#ventures">Related ventures</a></li><li><a href="contact.html">Contact</a></li></ul></div>' +
-      '<div><h2>Services</h2><ul><li><a href="https://sales.leanovaopexsolutions.com/">Sales automation</a></li><li><a href="https://inventory.leanovaopexsolutions.com/">Inventory workflows</a></li><li><a href="https://store.leanovaopexsolutions.com/">Websites &amp; online stores</a></li><li><a href="https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io/">Voice assistance</a></li><li><a href="services.html#automation">Automation &amp; AI</a></li><li><a href="order-to-delivery-diagnostic.html">Order-to-Delivery Diagnostic</a></li><li><a href="services.html#workflow">Workflow automation</a></li><li><a href="services.html#agents">AI agents &amp; assistants</a></li><li><a href="ai-agents-microsoft-foundry.html">AI agents on Microsoft Foundry</a></li><li><a href="services.html#websites">Websites &amp; software</a></li><li><a href="services.html#website">Website development</a></li><li><a href="services.html#operations">Operations &amp; people</a></li><li><a href="lean-consultants-hyderabad.html">Lean consulting</a></li><li><a href="services.html#asf-framework">ASF™ framework</a></li></ul></div>' +
+      '<div><h2>Services</h2><ul><li><a href="sales.html">Sales design example</a></li><li><a href="inventory.html">Inventory workflow example</a></li><li><a href="store.html">Store design example</a></li><li><a href="https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io/">Voice assistance</a></li><li><a href="services.html#automation">Automation &amp; AI</a></li><li><a href="order-to-delivery-diagnostic.html">Order-to-Delivery Diagnostic</a></li><li><a href="services.html#workflow">Workflow automation</a></li><li><a href="services.html#agents">AI agents &amp; assistants</a></li><li><a href="ai-agents-microsoft-foundry.html">AI agents on Microsoft Foundry</a></li><li><a href="services.html#websites">Websites &amp; software</a></li><li><a href="services.html#website">Website development</a></li><li><a href="services.html#operations">Operations &amp; people</a></li><li><a href="lean-consultants-hyderabad.html">Lean consulting</a></li><li><a href="services.html#asf-framework">ASF™ framework</a></li></ul></div>' +
       '<div><h2>Contact</h2><address><b>LEANOVA OPEX SOLUTIONS PRIVATE LIMITED</b><br>Registered office: H.No. 5-12/424 B, Road No. 2, Near Sai Baba Temple, Ameenpur, Hyderabad \u2013 502032, Telangana, India.<br>CIN: U62099TS2026PTC221079</address>' +
       '<ul style="margin-top:12px"><li><a href="mailto:' + EMAIL + '">' + EMAIL + '</a></li><li><a href="tel:' + TEL + '">' + PHONE + '</a></li></ul></div>' +
       '</div><div class="foot-base"><span>\u00a9 ' + new Date().getFullYear() + ' Leanova Opex Solutions Private Limited. All rights reserved.</span>' +
@@ -343,12 +335,17 @@
     else if (openCard) open('signin', signinError);
   });
 
+  /* Accessible disclosure navigation: native summary keyboard behavior, no hover requirement. */
   var btn = document.querySelector('.menu-btn'), nav = document.getElementById('nav');
-  if (btn && nav) btn.addEventListener('click', function () {
-    var open = nav.classList.toggle('open');
-    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-    btn.textContent = open ? 'Close' : 'Menu';
-  });
+  var groups=nav?Array.from(nav.querySelectorAll('.mn-group')):[];
+  function closeGroups(except){groups.forEach(function(g){if(g!==except)g.open=false;});}
+  function closeNavigation(returnFocus){closeGroups();if(nav)nav.classList.remove('open');if(btn){btn.setAttribute('aria-expanded','false');btn.textContent='Menu';if(returnFocus)btn.focus();}}
+  groups.forEach(function(g){g.addEventListener('toggle',function(){if(g.open)closeGroups(g);});});
+  if(btn&&nav)btn.addEventListener('click',function(){var open=nav.classList.toggle('open');btn.setAttribute('aria-expanded',String(open));btn.textContent=open?'Close':'Menu';if(!open)closeGroups();});
+  document.addEventListener('keydown',function(e){if(e.key!=='Escape')return;var opened=groups.find(function(g){return g.open;});if(opened){opened.open=false;opened.querySelector('summary').focus();}else if(nav&&nav.classList.contains('open'))closeNavigation(true);});
+  document.addEventListener('click',function(e){if(nav&&!nav.contains(e.target)&&!(btn&&btn.contains(e.target)))closeNavigation(false);});
+  if(nav)nav.addEventListener('focusout',function(){setTimeout(function(){if(!nav.contains(document.activeElement))closeGroups();},0);});
+  if(nav)nav.addEventListener('click',function(e){if(e.target.closest('a'))closeNavigation(false);});
 
   var nb = document.getElementById('notes-btn');
   function setNotes(on) {
