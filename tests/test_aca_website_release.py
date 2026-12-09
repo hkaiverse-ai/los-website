@@ -31,6 +31,31 @@ def snapshot():
 
 
 class GuardTests(unittest.TestCase):
+    def test_release_markers_match_the_actual_host_entry_files(self):
+        for host, marker in m.HOST_ROUTES.items():
+            page = host.split('.')[0] + '.html'
+            self.assertIn(marker, (ROOT / page).read_text(), host)
+
+    def test_previous_inventory_contract_is_rollback_only(self):
+        value, _ = snapshot()
+        def response(url, timeout):
+            class Reply:
+                status = 200
+                def __enter__(self): return self
+                def __exit__(self, *args): return False
+                def geturl(self): return url
+                def read(self, limit):
+                    if url.endswith('/healthz'): return b'ok'
+                    if 'inventory.leanovaopexsolutions.com' in url:
+                        return b'Know your stock. workspace-engine.js'
+                    return m.HOST_ROUTES.get(url.split('/')[2], 'Lean consulting').encode()
+            return Reply()
+        with patch.object(m, 'app', return_value=value), patch.object(m.urllib.request, 'urlopen', side_effect=response):
+            with self.assertRaises(m.Held):
+                m.route_checks('leanova.example.azurecontainerapps.io')
+            result = m.route_checks('leanova.example.azurecontainerapps.io', allow_previous_inventory=True)
+        self.assertIn('inventory.leanovaopexsolutions.com', result['verified_https_hosts'])
+
     def test_revision_history_is_requested_after_deactivation(self):
         with patch.object(m, 'az', return_value=[]) as az:
             self.assertEqual(m.revisions(), [])
