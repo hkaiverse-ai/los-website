@@ -53,15 +53,16 @@
   /* Leanova Voice has its own Azure Container Apps hostname. */
   var VOICE = 'https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io/';
   var NAV = [
-    {label:'Services', links:[['hospital','index.html?journey=hospital#solutions','Hospital reception'],['distribution','index.html?journey=distribution#solutions','Distribution & sales'],['manufacturing','index.html?journey=manufacturing#solutions','Manufacturing procurement'],['services','services.html','All services'],['lean','lean-consultants-hyderabad.html','Lean consulting'],['diagnostic','order-to-delivery-diagnostic.html','Order-to-Delivery Diagnostic'],['agents','ai-agents-microsoft-foundry.html','AI agents & automation'],['about','about.html','About Leanova'],['work','work.html','Our work'],['asf','asf.html','ASF™ framework']]},
-    {label:'Products', links:[['voice',VOICE,'Voice AI · application'],['sales','sales.html','Sales · design example'],['inventory','inventory.html','Inventory · workflow example'],['store','store.html','Store · design example']]},
+    {label:'Services', links:[['hospital','index.html?journey=hospital#solutions','Hospital reception'],['distribution','index.html?journey=distribution#solutions','Distribution & sales'],['procurement','index.html?solution=procurement#catalogue','Procurement & supplier quotations'],['services','services.html','All services'],['lean','lean-consultants-hyderabad.html','Lean consulting'],['diagnostic','order-to-delivery-diagnostic.html','Order-to-Delivery Diagnostic'],['agents','ai-agents-microsoft-foundry.html','AI agents & automation'],['about','about.html','About Leanova'],['work','work.html','Our work'],['asf','asf.html','ASF™ framework']]},
+    {label:'Products', links:[['procurement','index.html?solution=procurement#catalogue','Procurement · scoped solution'],['voice',VOICE,'Voice AI · application'],['sales','sales.html','Sales · design example'],['inventory','inventory.html','Inventory · workflow example'],['store','store.html','Store · design example']]},
     {label:'Industries', links:[['industries','industries.html','Industries we work with'],['hospital','index.html?journey=hospital#solutions','Healthcare example'],['distribution','index.html?journey=distribution#solutions','Distribution example'],['manufacturing','index.html?journey=manufacturing#solutions','Manufacturing example']]}
   ];
   function navigationMarkup() {
     return NAV.map(function(group){return '<details class="mn-group"><summary>'+group.label+'</summary><div class="mn-panel">'+group.links.map(function(n){return '<a href="'+n[1]+'"'+(n[0]===page?' aria-current="page"':'')+'>'+n[2]+'</a>';}).join('')+'</div></details>';}).join('') + '<a class="mn-direct" href="lean-consultants-hyderabad.html">Lean consulting</a><a class="mn-direct" href="founder.html">Founder</a><a class="mn-direct" href="contact.html"'+(page==='contact'?' aria-current="page"':'')+'>Contact</a><a class="mn-voice" href="'+VOICE+'">Open Voice AI <span aria-hidden="true">↗</span></a>';
   }
-  var navCss=document.createElement('link');navCss.rel='stylesheet';navCss.href='marketing-nav.css?v=2';document.head.appendChild(navCss);
+  var navCss=document.createElement('link');navCss.rel='stylesheet';navCss.href='marketing-nav.css?v=3';document.head.appendChild(navCss);
 
+  var familyCss=document.createElement('link');familyCss.rel='stylesheet';familyCss.href='cohesive-home.css?v=2';document.head.appendChild(familyCss);
   var head = document.getElementById('site-header');
   if (head) {
     head.outerHTML =
