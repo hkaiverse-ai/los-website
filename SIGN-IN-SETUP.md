@@ -36,14 +36,14 @@ Secrets**. Never put them in this repository or in chat.
 
 5. **Settings > Scale out**: keep **1** instance. Accounts are kept in one file.
 
-## 2. Let GitHub deploy it (GitHub + Azure portal)
-1. Web App > **Settings > Configuration** > **General settings**: set **SCM Basic Auth Publishing Credentials** to **On** > **Save**.
-2. Web App > **Overview** > **Download publish profile**.
-3. GitHub > `hkaiverse-ai/los-website` > **Settings > Secrets and variables > Actions**:
-   - **Secrets** > **New repository secret**: name `AZURE_WEBAPP_PUBLISH_PROFILE`; value: paste the whole downloaded file.
-   - **Variables** > **New repository variable**: name `AZURE_WEBAPP_NAME`, value `leanova-website`.
-4. GitHub > **Actions** > **Test and deploy to Azure** > **Run workflow**. Open
-   `https://leanova-website.azurewebsites.net`; the site should look the same as today.
+## 2. Let GitHub deploy it (passwordless, already set up)
+GitHub deploys with an Entra app, **Leanova website - GitHub deploy** (client ID
+`8b11f065-5430-4ee7-949f-0a87712c0d02`). It has no password or secret. A federated credential trusts only
+`repo:hkaiverse-ai/los-website:environment:production`, and its only role is **Website Contributor** on the
+`leanova-website` Web App. The repository has the Actions variables `AZURE_CLIENT_ID`, `AZURE_TENANT_ID` and
+`AZURE_SUBSCRIPTION_ID`. Every merge to `main` runs the tests, then deploys, then checks `/healthz`.
+To deploy by hand: GitHub > **Actions** > **Test and deploy to Azure** > **Run workflow** (on `main`).
+SCM basic-auth publishing stays **Off**; no publish profile is needed.
 
 ## 3. Microsoft (any Microsoft account; Leanova Opex Solutions directory)
 1. https://entra.microsoft.com, signed in with the Leanova account. Check the top-right says **Leanova Opex Solutions**.
@@ -112,3 +112,18 @@ npm install
 npm test          # fake Google / Microsoft / Apple, no real accounts
 npm start         # http://localhost:8080 (sign-in off unless a .env file has provider values)
 ```
+
+## What is set up today (test site)
+
+- **Azure** (Azure subscription 1, resource group `leanova-website-rg`): Web App `leanova-website`
+  (https://leanova-website.azurewebsites.net); email via Communication Services `leanova-website-acs` and
+  Email Service `leanova-website-email` (Azure-managed sender domain; the Web App's managed identity has
+  "Communication and Email Service Owner" on both, so there is no email key).
+- **Microsoft**: Entra app "Leanova website" (client ID `2548a947-87c8-400d-8a67-96d3afc50b4b`) in the
+  Leanova Opex Solutions tenant.
+- **Google**: Google Cloud project **Leanova Website** (organization leanovaopexsolutions.com, project
+  number 808540789893), External, In production; OAuth client "Leanova website". Not the Leanova Voice or
+  Leanova Workspace Gmail projects: each product keeps its own client.
+- **Apple**: not set up yet (needs the Apple Developer account).
+- Secrets (`SESSION_SECRET`, `MICROSOFT_CLIENT_SECRET`, `GOOGLE_CLIENT_SECRET`) live only in the Web App's
+  environment variables.
