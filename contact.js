@@ -1,16 +1,5 @@
 (function () {
-  /* Web3Forms emails each enquiry to info@leanovaopexsolutions.com (the inbox the access key was
-     created for). The key is meant to be public in page code; it can only send to that inbox. */
-  var ENDPOINT = 'https://api.web3forms.com/submit';
-  var WEB3FORMS_KEY = 'da072c00-0f8b-44dd-a0e5-121f7a016a1e';
-
-  /* Copy of each enquiry for Leanova's CRM (Dynamics 365, flow "Leanova - Website enquiries to leads").
-     Best effort only: the email above stays the record of truth, and a CRM failure never blocks
-     or changes what the visitor sees. Sent as text/plain so the browser makes no CORS preflight.
-     The URL is a Power Automate trigger link; if it is ever abused, regenerate it in the flow and
-     update it here. */
-  var CRM_ENDPOINT = 'https://a00bd7921a63e96ea26ac3901d4af4.de.environment.api.powerplatform.com:443/powerautomate/automations/direct/cu/29/workflows/a1f2191572644e0686a1002d975dfe2b/triggers/manual/paths/invoke?api-version=1&sp=%2Ftriggers%2Fmanual%2Frun&sv=1.0&sig=Vq0uhPvaghh6GpUWNzm3X1La8CboLjLR9-nuHYHgTcE';
-
+  var ENDPOINT = '/api/enquiries';
   /* Where the visitor came from: ?utm_source=... (e.g. the LinkedIn Page button) or the referring site. */
   function leadSource() {
     var m = /[?&]utm_source=([^&#]+)/.exec(location.search);
@@ -21,23 +10,6 @@
     return 'website';
   }
   var SOURCE = leadSource();
-
-  /* Resolves true when the flow accepted the enquiry (HTTP 2xx), false otherwise; never rejects.
-     The flow allows any origin, so the status is readable. If the email service is down, a
-     CRM acceptance alone still counts as delivered (see the submit handler). */
-  function sendToCrm(payload) {
-    try {
-      return fetch(CRM_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(payload),
-        keepalive: true
-      }).then(function (r) {
-        if (!r.ok) console.warn('[Leanova contact] CRM copy refused: HTTP ' + r.status);
-        return r.ok;
-      }, function (err) { console.warn('[Leanova contact] CRM copy not sent', err); return false; });
-    } catch (err) { console.warn('[Leanova contact] CRM copy not sent', err); return Promise.resolve(false); }
-  }
 
   var $ = function (id) { return document.getElementById(id); };
   var form = $('enq');
@@ -90,6 +62,12 @@
     if (e.target.name === 'service' && services().length) bad(null, 'services-err', false);
   });
 
+  var onlineAvailable=null,lastSubmission=null;
+  var resultHeading=$('result').querySelector('h3'),resultCopy=$('result').querySelector('p');
+  resultHeading.textContent='Enquiry accepted for processing';
+  resultCopy.textContent='Your enquiry was accepted for processing. Email delivery is not yet confirmed. Keep the request reference below.';
+  var reference=document.createElement('p');reference.id='enquiry-reference';$('result').insertBefore(reference,$('again'));
+  fetch('/api/enquiries/status',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.json();}).then(function(v){onlineAvailable=v.available===true;if(!onlineAvailable){sendError('Online enquiries are not connected. Please email info@leanovaopexsolutions.com or call +91 94918 87419.');$('submit-btn').disabled=true;}}).catch(function(){sendError('We could not check online enquiries. You can email info@leanovaopexsolutions.com or call +91 94918 87419.');});
   var sending = false;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -106,44 +84,11 @@
 
     var name = $('name').value.trim(), email = $('email').value.trim(), org = $('org').value.trim();
     var picked = services();
-    var data = {
-      access_key: WEB3FORMS_KEY,
-      subject: (mode === 'experts' ? 'Website enquiry: ' : 'Website project enquiry: ') + picked.join(', ') + (org ? ' (' + org + ')' : ''),
-      from_name: 'Leanova website',
-      email: email,
-      'Enquiry type': mode === 'experts' ? 'Talk to our experts' : 'Discuss your project',
-      'Services': picked.join(', '),
-      'Message': $('msg').value.trim(),
-      'Name': name,
-      'Organisation': org,
-      'Country': $('country').value.trim(),
-      'Phone': $('phone').value.trim()
-    };
-    if ($('botcheck').checked) return;   // spam bot filled the hidden box
-    if (mode === 'project') {
-      data['Preferred timeline'] = $('timeline').value;
-      data['Organisation size'] = $('size').value;
-    }
-    Object.keys(data).forEach(function (k) { if (data[k] === '') delete data[k]; });
-
-    var crmMessage = $('msg').value.trim();
-    if (mode === 'project') {
-      if ($('timeline').value) crmMessage += '\n\nPreferred timeline: ' + $('timeline').value;
-      if ($('size').value) crmMessage += '\nOrganisation size: ' + $('size').value;
-    }
-    var crmSent = sendToCrm({
-      type: mode,
-      name: name,
-      email: email,
-      org: org,
-      country: $('country').value.trim(),
-      phone: $('phone').value.trim(),
-      services: picked,
-      message: crmMessage,
-      source: SOURCE,
-      page: location.pathname + location.search,
-      hp: ''
-    });
+    if ($('botcheck').checked) return;
+    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:$('msg').value.trim(),source:SOURCE,page:location.pathname,timeline:mode==='project'?$('timeline').value:'',size:mode==='project'?$('size').value:'',hp:''};
+    var encoded=JSON.stringify(data);
+    if(!lastSubmission||lastSubmission.body!==encoded)lastSubmission={body:encoded,id:crypto.randomUUID()};
+    var requestId=lastSubmission.id;
 
     sending = true;
     var btn = $('submit-btn');
@@ -165,28 +110,22 @@
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
     fetch(ENDPOINT, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json','X-Request-ID':requestId },
+      credentials:'same-origin',
       body: JSON.stringify(data),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (res) {
-        /* Success only when the HTTP status is OK AND Web3Forms confirms it
-           with success:true; the status alone is not enough. */
-        if (!r.ok || !res || String(res.success) !== 'true') throw new Error((res && res.message) || ('HTTP ' + r.status));
+        if(r.status!==202||!res||res.status!=='accepted'||res.requestId!==requestId)throw new Error('ACCEPTANCE_UNCONFIRMED');
         return res;
       });
-    }).catch(function (err) {
-      /* Email service failed or is down (e.g. Web3Forms unreachable). The enquiry
-         still reached us if the CRM flow accepted it, so only fail when both failed. */
-      console.warn('[Leanova contact] email copy not sent', err);
-      return crmSent.then(function (ok) { if (!ok) throw err; });
     }).then(function () {
-      $('done-name').textContent = ', ' + name.split(' ')[0];
+      reference.textContent='Request reference: '+requestId;
       if (editedSinceSend()) {
         /* Sent, but keep what the visitor has typed since. */
         sendError('');
         var ok = $('send-ok');
-        ok.textContent = 'Your message was sent. You have changed the form since sending; send it again if you want us to have those changes too.';
+        ok.textContent = 'Your enquiry was accepted for processing. Delivery is not confirmed. You have since edited the form; submit those changes separately. Reference: '+requestId;
         ok.hidden = false;
         return;
       }
@@ -195,16 +134,16 @@
       $('result').hidden = false;
       $('result').focus();
     }).catch(function (err) {
-      console.warn('[Leanova contact]', err);
+
       var timedOut = err && err.name === 'AbortError';
       sendError(timedOut
-        ? 'This is taking too long, so we stopped waiting. Your message may not have been sent. Please try again, or call +91 94918 87419.'
-        : 'Sorry, your message could not be sent. Your details are still in the form. Please try again in a moment, or call +91 94918 87419.');
+        ? 'Acceptance could not be confirmed. Your details are still here. Retry the same request, or email info@leanovaopexsolutions.com.'
+        : 'We could not confirm acceptance. Your details are still here. Retry, email info@leanovaopexsolutions.com or call +91 94918 87419.');
     }).then(function () {
       clearTimeout(timer);
-      sending = false; btn.disabled = false; btn.textContent = btnLabel[mode];
+      sending = false; btn.disabled = onlineAvailable===false; btn.textContent = btnLabel[mode];
     });
   });
 
-  $('again').addEventListener('click', function () { showForm(); $('msg').focus(); });
+  $('again').addEventListener('click', function () { lastSubmission=null;showForm(); $('msg').focus(); });
 })();

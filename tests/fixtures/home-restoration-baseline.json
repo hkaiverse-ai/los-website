@@ -1,0 +1,50 @@
+{
+  "baselineSource": {
+    "repository": "hkaiverse-ai/los-website",
+    "commit": "4b929a3a33884037113ccd0d0f6f2660793865fa",
+    "path": "index.html",
+    "sha256": "3f5aa383e2e14e9b27afdf394885d2c3d785b89a6f6dddffc1a06d3987318dcf"
+  },
+  "homepageHrefs": [
+    "#action",
+    "#hkaiverse-approach",
+    "ai-agents-microsoft-foundry.html",
+    "ai-agents-microsoft-foundry.html#production",
+    "ai-agents-microsoft-foundry.html#review",
+    "ai-agents-microsoft-foundry.html#voice",
+    "asf.html#demo",
+    "assets/favicon.png",
+    "contact.html#asf",
+    "contact.html#experts",
+    "contact.html#project",
+    "https://app.hkaiverse.ai/practice",
+    "https://fonts.googleapis.com",
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap",
+    "https://fonts.gstatic.com",
+    "https://leanovaopexsolutions.com/",
+    "industries.html#education",
+    "industries.html#finance",
+    "industries.html#healthcare",
+    "industries.html#logistics",
+    "industries.html#manufacturing",
+    "industries.html#retail",
+    "industries.html#technology",
+    "lean-consultants-hyderabad.html",
+    "order-to-delivery-demo.html#operator-workflow",
+    "order-to-delivery-diagnostic.html",
+    "order-to-delivery.css?v=1",
+    "services.html",
+    "services.html#automation",
+    "services.html#operations",
+    "services.html#video",
+    "services.html#websites",
+    "styles.css?v=37",
+    "work.html#agents",
+    "work.html#capabilities",
+    "work.html#ventures"
+  ],
+  "unchangedAssistant": {
+    "path": "assistant.js",
+    "sha256": "cd74d3e61d5c56723669545f04ca8a7e6327d80853f569ba94540096e2fcaf20"
+  }
+}
