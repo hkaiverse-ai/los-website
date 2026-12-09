@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import vm from 'node:vm';
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {createPublicServer} from '../public-server.mjs';
@@ -21,3 +23,24 @@ test('health is safe for platform probes',async()=>{const r=await request('/heal
 test('application APIs and writes are not enabled',async()=>{assert.equal((await request('/api/auth/me')).status,404);assert.equal((await request('/api/auth/login','leanovaopexsolutions.com','POST')).status,405);});
 test('private files and backend sources are not served',async()=>{for(const url of ['/package.json','/package-lock.json','/server/index.js','/public-server.mjs','/Dockerfile','/.env','/.git/config','/tests/public-server.test.mjs']){const r=await request(url);assert.ok([400,404].includes(r.status),url);}});
 test('traversal, encoded separators and malformed paths do not escape the static root',async()=>{for(const url of ['/../package.json','/%2e%2e/package.json','/img/%2e%2e/package.json','/img%5c..%5cpackage.json','/%252e%252e/package.json','/%00','/%zz']){const r=await request(url);assert.equal(r.status,400,url);}});
+
+async function accountPage(account,search='') {
+  const elements=new Map(['acct-who','acct-body','acct-error','acct-ok'].map(id=>[id,{hidden:id==='acct-body',textContent:'',innerHTML:''}]));
+  let redirect=null;
+  const context={window:{leanovaAccount:Promise.resolve(account)},location:{search,replace:value=>{redirect=value;}},document:{querySelector:()=>({dataset:{page:'account'}}),getElementById:id=>elements.get(id)||null}};
+  vm.runInNewContext(await fs.readFile(path.join(root,'account.js'),'utf8'),context);
+  await Promise.resolve();
+  return {elements,redirect};
+}
+test('static account page explains unavailable accounts without a false connected success',async()=>{
+  const {elements,redirect}=await accountPage(null,'?connected=google');
+  assert.equal(redirect,null);
+  assert.match(elements.get('acct-who').innerHTML,/Website accounts are not enabled/);
+  assert.match(elements.get('acct-who').innerHTML,/voiceai\.leanovaopexsolutions\.com/);
+  assert.equal(elements.get('acct-body').hidden,true);
+  assert.equal(elements.get('acct-ok').textContent,'');
+});
+test('optional configured account service retains its unauthenticated sign-in flow',async()=>{
+  const {redirect}=await accountPage({user:null});
+  assert.equal(redirect,'./?signin=1');
+});

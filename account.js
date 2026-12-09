@@ -16,9 +16,16 @@
 
   if (page === 'account') {
     var connectedMsg = { google: 'Google', microsoft: 'Microsoft', apple: 'Apple' }[param('connected')];
-    if (connectedMsg) show('acct-ok', connectedMsg + ' is now connected. You can sign in with it next time.');
     account.then(function (a) {
-      if (!a || !a.user) { location.replace('./?signin=1'); return; } // not signed in: open the sign-in panel on the home page
+      if (!a) {
+        show('acct-error', '');
+        show('acct-ok', '');
+        $('acct-who').innerHTML = '<p class="acct-name">Website accounts are not enabled on this public site.</p><p>For a configured workspace, <a href="contact.html#project">request a walkthrough</a>. Leanova Voice has its own <a href="https://voiceai.leanovaopexsolutions.com">application and sign-in</a>.</p>';
+        $('acct-body').hidden = true;
+        return;
+      }
+      if (!a.user) { location.replace('./?signin=1'); return; } // not signed in: open the sign-in panel on the home page
+      if (connectedMsg) show('acct-ok', connectedMsg + ' is now connected. You can sign in with it next time.');
       $('acct-who').innerHTML = '<p class="acct-name">' + esc(a.user.name || 'Signed in') + '</p><p class="small muted">' + esc(a.user.email) + '</p>';
       $('acct-body').hidden = false;
       render(a);
