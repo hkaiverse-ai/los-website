@@ -703,14 +703,25 @@ ul.ev li i{grid-column:2;font-style:normal;font-size:12.5px;color:var(--muted)}
 @media (max-width:900px){.ag-flow .ag-node+.ag-node::before,.ag-foundry .ag-node::before{background:rgba(214,176,100,.55)}}
 
 /* Leanova website account: header link, sign-in buttons, account page */
-.top-signin{margin-left:auto;color:var(--text);text-decoration:none;font:600 14px var(--sans);padding:8px 4px;white-space:nowrap}
-.top-signin:hover{color:var(--gold-2)}
-.top-signin:not([hidden]) + .top-cta{margin-left:0}
-.nav .nav-signin{display:none}
+.acct{position:relative;margin-left:auto}
+.acct:not([hidden]) + .top-cta{margin-left:0}
+.acct-btn{display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--line-2);color:var(--text);font:600 14px var(--sans);padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.acct-btn:hover,.acct-btn[aria-expanded=true]{border-color:var(--gold);color:var(--gold-2)}
+.acct-btn svg{width:18px;height:18px;flex:none}
+.acct-pop{position:absolute;right:0;top:calc(100% + 10px);width:310px;z-index:80;background:#14161a;border:1px solid var(--line-2);border-radius:14px;padding:16px;display:grid;gap:10px;box-shadow:0 24px 60px -20px rgba(0,0,0,.8)}
+.acct-pop[hidden]{display:none}
+.acct-title{font:600 16px var(--head);color:var(--text)}
+.acct-sub{font-size:13.5px;color:var(--muted);margin-top:-6px;overflow-wrap:anywhere}
+.acct-note{font-size:12.5px;color:var(--muted);line-height:1.5}
+.acct-note a{color:var(--gold-2)}
+.acct-err{font-size:13.5px;padding:8px 10px;border-radius:8px;border:1px solid rgba(240,120,120,.5);background:rgba(240,120,120,.08)}
+.acct-link{display:block;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:10px 0 2px;color:var(--text);font:500 14.5px var(--sans);text-decoration:none;cursor:pointer}
+.acct-link:hover{color:var(--gold-2)}
 @media (max-width:600px){
-  .top .top-signin{display:none}
-  .top .top-signin:not([hidden]) + .top-cta{margin-left:auto}
-  .nav .nav-signin:not([hidden]){display:inline-flex}
+  .acct-label{display:none}
+  .acct-btn{padding:7px 9px}
+  .top .acct:not([hidden]) + .top-cta{margin-left:0}
+  .acct-pop{position:fixed;left:12px;right:12px;top:64px;width:auto}
 }
 .acct-card{max-width:560px;gap:16px}
 .idp-list{display:grid;gap:12px}

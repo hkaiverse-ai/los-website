@@ -141,7 +141,7 @@ test('the website pages are served as before; server code, data and packages are
   const home = await fetch(origin + '/');
   assert.equal(home.status, 200);
   assert.match(await home.text(), /LEANOVA|Leanova/);
-  for (const p of ['/contact.html', '/contact', '/site.js', '/styles.css', '/signin.html', '/account.html', '/robots.txt']) assert.equal((await fetch(origin + p)).status, 200, p);
+  for (const p of ['/contact.html', '/contact', '/site.js', '/styles.css', '/account.html', '/robots.txt']) assert.equal((await fetch(origin + p)).status, 200, p);
   for (const p of ['/server/index.js', '/server/store.js', '/server/test/signin.test.mjs', '/package.json', '/package-lock.json',
     '/node_modules/express/package.json', '/data/accounts.json', '/.env', '/.env.example', '/.gitignore', '/.github/workflows/azure-deploy.yml',
     '/%73erver/index.js', '/SERVER/index.js']) {
@@ -155,7 +155,7 @@ test('Google, Microsoft and Apple are offered; nobody is signed in to start with
   const me = await new Browser().me();
   assert.deepEqual(me.signIn, [{ key: 'google', label: 'Google' }, { key: 'microsoft', label: 'Microsoft' }, { key: 'apple', label: 'Apple' }]);
   assert.equal(me.user, null);
-  assert.equal((await new Browser().go('/auth/facebook/start')).headers.get('location'), '/signin.html');
+  assert.equal((await new Browser().go('/auth/facebook/start')).headers.get('location'), '/');
 });
 
 for (const [provider, label] of [['google', 'Google'], ['microsoft', 'Microsoft'], ['apple', 'Apple']]) {
@@ -172,7 +172,7 @@ for (const [provider, label] of [['google', 'Google'], ['microsoft', 'Microsoft'
     assert.equal((await b.post('/api/auth/signout')).status, 200);
     assert.equal((await b.me()).user, null);
     nextUser = { ...nextUser, appleName: undefined };
-    assert.equal(await b.signIn(provider), '/account.html', 'a returning visitor gets the same account');
+    assert.equal(await b.signIn(provider), '/', 'a returning visitor gets the same account');
     assert.equal((await b.me()).user.email, `visitor.${provider}@qa.test`);
   });
 }
@@ -191,8 +191,8 @@ test('the same email on another provider is never joined to the existing account
   // visitor.google@qa.test exists from the Google test
   const b = new Browser();
   nextUser = { sub: 'ms-same-email', email: 'visitor.google@qa.test', name: 'Same' }; nextToken = {};
-  const where = await b.signIn('microsoft');
-  assert.match(where, /^\/signin\.html\?error=.*already exists.*connect Microsoft from My account/);
+  const where = await b.signIn('microsoft', '?next=' + encodeURIComponent('/contact.html'));
+  assert.match(where, /^\/contact\.html\?signin_error=.*already exists.*connect Microsoft from My account/, 'the problem is shown on the page they started from');
   assert.equal((await b.me()).user, null);
 });
 
@@ -206,7 +206,7 @@ test('separate login per product: tokens made for another product, another issue
   for (const [provider, token, why] of cases) {
     const b = new Browser();
     nextUser = { sub: 'other-' + crypto.randomUUID(), email: 'other.product@qa.test', name: 'Other' }; nextToken = token;
-    assert.match(await b.signIn(provider), /^\/signin\.html\?error=/, why);
+    assert.match(await b.signIn(provider), /^\/\?signin_error=/, why);
     assert.equal((await b.me()).user, null, why);
   }
   nextToken = {};
@@ -241,7 +241,7 @@ test('the server refuses to start in production without a session secret', async
 test('more sign-in buttons are connected from My account, and then each one opens the same account', async () => {
   const owner = new Browser();
   nextUser = { sub: 'g-owner', email: 'owner@qa.test', name: 'Owner' }; nextToken = {};
-  assert.equal(await owner.signIn('google'), '/account.html');
+  assert.equal(await owner.signIn('google'), '/');
   nextUser = { sub: 'ms-owner', email: 'owner@qa.test', name: 'Owner' };
   assert.equal(await owner.signIn('microsoft', '?link=1'), '/account.html?connected=microsoft');
   nextUser = { sub: 'a-owner', email: 'relay@privaterelay.appleid.com', name: '' };
@@ -250,7 +250,7 @@ test('more sign-in buttons are connected from My account, and then each one open
   for (const [prov, sub] of [['microsoft', 'ms-owner'], ['apple', 'a-owner']]) {
     const again = new Browser();
     nextUser = { sub, email: 'whatever@qa.test', name: '' };
-    assert.equal(await again.signIn(prov), '/account.html');
+    assert.equal(await again.signIn(prov), '/');
     assert.equal((await again.me()).user.email, 'owner@qa.test');
   }
   // a sign-in already used by another account cannot be connected here
@@ -281,7 +281,7 @@ test('deleting the account signs out and removes it', async () => {
   assert.equal((await b.me()).user, null);
   // the same Google sign-in now starts a fresh account
   const again = new Browser();
-  assert.equal(await again.signIn('google'), '/account.html');
+  assert.equal(await again.signIn('google'), '/');
   assert.equal((await again.me()).user.email, 'delete.me@qa.test');
 });
 
@@ -301,7 +301,7 @@ test('after sign-in the visitor only ever returns to a page of this website', as
   for (const next of ['//evil.example/x', 'https://evil.example/', '/\\evil.example', '/auth/google/start', '/api/auth/delete']) {
     const b = new Browser();
     nextUser = { sub: 'g-next', email: 'next@qa.test', name: 'N' }; nextToken = {};
-    assert.equal(await b.signIn('google', '?next=' + encodeURIComponent(next)), '/account.html', next);
+    assert.equal(await b.signIn('google', '?next=' + encodeURIComponent(next)), '/', next);
   }
 });
 
@@ -314,8 +314,8 @@ test('forged or expired sign-in answers are refused, and each provider answers o
   }
   assert.match(decodeURIComponent((await new Browser().go('/auth/microsoft/callback?code=abc&state=xyz')).headers.get('location')), /expired/i);
   const post = await new Browser().go('/auth/google/callback', { method: 'POST', body: 'code=a&state=b', headers: { 'content-type': 'application/x-www-form-urlencoded' } });
-  assert.equal(post.headers.get('location'), '/signin.html');
-  assert.equal((await new Browser().go('/auth/apple/callback?code=a&state=b')).headers.get('location'), '/signin.html');
+  assert.equal(post.headers.get('location'), '/');
+  assert.equal((await new Browser().go('/auth/apple/callback?code=a&state=b')).headers.get('location'), '/');
 });
 
 test('Apple\'s sign-in cookie survives its form POST (SameSite=None; Secure); the others stay Lax', async () => {
@@ -329,6 +329,6 @@ test('with no provider settings, sign-in is simply off and the website works as 
   const off = await startApp({ GOOGLE_CLIENT_ID: '', MICROSOFT_ISSUER: '', MICROSOFT_CLIENT_ID: '', APPLE_CLIENT_ID: '' });
   const b = new Browser(off);
   assert.deepEqual((await b.me()).signIn, []);
-  assert.equal((await b.go('/auth/google/start')).headers.get('location'), '/signin.html');
+  assert.equal((await b.go('/auth/google/start')).headers.get('location'), '/');
   assert.equal((await fetch(off + '/contact.html')).status, 200);
 });

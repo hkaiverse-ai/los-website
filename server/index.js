@@ -79,7 +79,7 @@ const rate = (name, max, windowMs) => (req, res, next) =>
 // Where to go after signing in: a page of this site only.
 function safeNext(v) {
   const s = String(v || '');
-  if (!/^\/[^/\\]/.test(s) || /[\r\n]/.test(s) || s.startsWith('/auth/') || s.startsWith('/api/')) return '/account.html';
+  if (!/^\/([^/\\]|$)/.test(s) || /[\r\n]/.test(s) || s.startsWith('/auth/') || s.startsWith('/api/')) return '/';
   return s.slice(0, 300);
 }
 
@@ -138,19 +138,23 @@ app.post('/api/auth/delete', json, needUser, wrap(async (req, res) => {
 // ---------- sign in with Google / Microsoft / Apple ----------
 const baseUrl = req => (env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 const callbackUrl = (req, p) => p.configuredRedirect || `${baseUrl(req)}/auth/${p.key}/callback`;
-const fail = (res, msg, to = '/signin.html') => res.redirect(to + '?error=' + encodeURIComponent(msg));
+// A sign-in that did not work goes back to the page it started from; the header panel shows the message.
+const fail = (res, msg, to = '/') => {
+  const [page, hash] = String(to).split('#');
+  res.redirect(page + (page.includes('?') ? '&' : '?') + 'signin_error=' + encodeURIComponent(msg) + (hash ? '#' + hash : ''));
+};
 
 // /auth/google/start, /auth/microsoft/start, /auth/apple/start
 //   ?next=/contact.html  where to return afterwards
 //   ?link=1              connect this provider to the account that is signed in
 app.get('/auth/:provider/start', rate('signin', 20, 15 * 60e3), wrap(async (req, res) => {
   const p = PROVIDERS.get(req.params.provider);
-  if (!p) return res.redirect('/signin.html');
+  if (!p) return res.redirect('/');
   const me = req.query.link ? await currentUser(req) : null;
   if (req.query.link && !me) return fail(res, 'Please sign in first.');
   const redirectUri = callbackUrl(req, p);
   let b;
-  try { b = await p.begin(redirectUri); } catch (e) { return fail(res, e.message, me ? '/account.html' : '/signin.html'); }
+  try { b = await p.begin(redirectUri); } catch (e) { return fail(res, e.message, me ? '/account.html' : safeNext(req.query.next)); }
   const value = signed.sign({ provider: p.key, state: b.state, nonce: b.nonce, verifier: b.verifier, redirectUri,
     link: me?.id || null, next: safeNext(req.query.next), exp: Date.now() + 10 * 60e3 });
   // Apple answers with a POST from its own site, which only carries SameSite=None cookies
@@ -160,14 +164,15 @@ app.get('/auth/:provider/start', rate('signin', 20, 15 * 60e3), wrap(async (req,
 
 const finishSignIn = wrap(async (req, res) => {
   const p = PROVIDERS.get(req.params.provider);
-  if (!p) return res.redirect('/signin.html');
+  if (!p) return res.redirect('/');
   // only Apple answers with a POST; Google and Microsoft must use GET
-  if ((req.method === 'POST') !== p.formPost) return res.redirect('/signin.html');
+  if ((req.method === 'POST') !== p.formPost) return res.redirect('/');
   const t = signed.unsign(getCookie(req, SIGNIN));
   setCookie(req, res, SIGNIN, '', 0, p.formPost ? { sameSite: 'None', secure: true } : {});
+  const back = t?.link ? '/account.html' : safeNext(t?.next); // where to show a problem
   let who;
   try { who = await p.finish(req.method === 'POST' ? req.body || {} : req.query, t); }
-  catch (e) { console.warn(`${p.label} sign-in failed:`, e.message); return fail(res, e.message, t?.link ? '/account.html' : '/signin.html'); }
+  catch (e) { console.warn(`${p.label} sign-in failed:`, e.message); return fail(res, e.message, back); }
   const identity = { iss: who.iss, sub: who.sub, provider: p.key };
 
   if (t.link) { // connecting another sign-in button to the account that is signed in
@@ -181,13 +186,13 @@ const finishSignIn = wrap(async (req, res) => {
 
   const known = await store.findUserByIdentity(who.iss, who.sub);
   if (known) { await startSession(req, res, known.id); return res.redirect(t.next); }
-  if (!who.email) return fail(res, `${p.label} did not share a verified email address. Please allow email access and try again.`);
+  if (!who.email) return fail(res, `${p.label} did not share a verified email address. Please allow email access and try again.`, back);
   let user;
   try { user = await store.createFromIdentity({ name: who.name, email: who.email }, identity); }
   catch (e) {
     // never join a sign-in to an existing account because the email matches
-    if (e.message === 'EMAIL_TAKEN') return fail(res, `An account with ${who.email} already exists. Sign in with the button you used before, then connect ${p.label} from My account.`);
-    return fail(res, e.message);
+    if (e.message === 'EMAIL_TAKEN') return fail(res, `An account with ${who.email} already exists. Sign in with the button you used before, then connect ${p.label} from My account.`, back);
+    return fail(res, e.message, back);
   }
   await startSession(req, res, user.id);
   res.redirect(t.next);

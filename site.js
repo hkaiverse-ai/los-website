@@ -71,11 +71,13 @@
       '<header class="top"><div class="wrap top-row">' +
       '<a class="brand" href="./" aria-label="Leanova Opex Solutions Private Limited, home">' + mark('brand-mark') +
       '<span class="brand-text"><b>LEANOVA OPEX SOLUTIONS</b><small>Private Limited</small></span></a>' +
-      '<a class="top-signin" id="top-signin" href="signin.html" hidden>Sign in</a>' +
+      '<div class="acct" id="acct" hidden><button class="acct-btn" type="button" id="acct-btn" aria-expanded="false" aria-controls="acct-pop" aria-haspopup="dialog">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' +
+      '<span class="acct-label" id="acct-label">Sign in</span></button>' +
+      '<div class="acct-pop" id="acct-pop" role="dialog" aria-labelledby="acct-title" hidden></div></div>' +
       '<a class="btn btn-gold btn-sm top-cta" href="contact.html#experts">Talk to our experts</a>' +
       '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>' +
       '<nav class="nav" id="nav" aria-label="Main"><div class="wrap nav-row">' +
-      '<a class="nav-signin" id="nav-signin" href="signin.html" hidden>Sign in</a>' +
       NAV.map(function (n) {
         return '<a href="' + n[1] + '"' + (n[0] === page ? ' aria-current="page"' : '') + (n[0] === 'asf' ? ' class="nav-asf"' : '') + '>' + n[2] + '</a>';
       }).join('') +
@@ -101,25 +103,65 @@
 
   /* Leanova website account (optional). Only the website's own server answers /api/auth/me; on a
      plain static host it does not exist, so nothing about sign-in is shown and every page works as before.
-     Other scripts (contact.js, account.js) read the result from window.leanovaAccount. */
+     "Sign in" in the header opens a small panel on the same page with the Google / Microsoft / Apple
+     buttons. Other scripts (contact.js, account.js) read the result from window.leanovaAccount. */
+  var LOGO = {
+    google: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>',
+    microsoft: '<svg viewBox="0 0 21 21" aria-hidden="true"><path fill="#F25022" d="M1 1h9v9H1z"/><path fill="#7FBA00" d="M11 1h9v9h-9z"/><path fill="#00A4EF" d="M1 11h9v9H1z"/><path fill="#FFB900" d="M11 11h9v9h-9z"/></svg>',
+    apple: '<svg viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.5 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>'
+  };
+  window.leanovaLogos = LOGO;
+  function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  /* a sign-in that did not work comes back to the same page with ?signin_error=...; show it in the panel */
+  var signinError = '', openPanel = /[?&]signin=1(&|$)/.test(location.search);
+  (function () {
+    var m = /[?&]signin_error=([^&#]*)/.exec(location.search);
+    if (m) { try { signinError = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) {} openPanel = true; }
+    window.leanovaSigninError = signinError;
+    if (m || openPanel) {
+      var clean = location.search.replace(/([?&])(signin_error=[^&#]*|signin=1)(&|$)/g, '$1').replace(/[?&]+$/, '').replace(/\?&/, '?');
+      if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + clean + location.hash);
+    }
+  })();
   window.leanovaAccount = (window.fetch ? fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
     .then(function (r) { return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null; })
     .catch(function () { return null; }) : Promise.resolve(null));
   window.leanovaAccount.then(function (a) {
-    if (!a) return;
-    /* the header link on wide screens, the first menu item on phones */
-    [document.getElementById('top-signin'), document.getElementById('nav-signin')].forEach(function (link) {
-      if (!link) return;
-      if (a.user) {
-        link.textContent = 'My account';
-        link.href = 'account.html';
-        if (page === 'account') link.setAttribute('aria-current', 'page');
-      } else if (a.signIn && a.signIn.length) {
-        if (page === 'signin') return;
-        link.href = 'signin.html?next=' + encodeURIComponent(location.pathname + location.search);
-      } else return;
-      link.hidden = false;
+    var wrap = document.getElementById('acct'), btn = document.getElementById('acct-btn'),
+        pop = document.getElementById('acct-pop'), label = document.getElementById('acct-label');
+    if (!a || !wrap) return;
+    var here = location.pathname + location.search;
+    if (a.user) {
+      var first = String(a.user.name || '').split(' ')[0];
+      label.textContent = first || 'My account';
+      btn.setAttribute('aria-label', 'Your account' + (a.user.name ? ': ' + a.user.name : ''));
+      pop.innerHTML = '<p class="acct-title" id="acct-title">' + escHtml(a.user.name || 'Signed in') + '</p>' +
+        '<p class="acct-sub">' + escHtml(a.user.email) + '</p>' +
+        '<a class="acct-link" href="account.html">My account &amp; sign-in options</a>' +
+        '<button class="acct-link" type="button" id="acct-out">Sign out</button>';
+    } else if (a.signIn && a.signIn.length) {
+      pop.innerHTML = '<p class="acct-title" id="acct-title">Sign in to Leanova</p>' +
+        (signinError ? '<p class="acct-err" role="alert">' + escHtml(signinError) + '</p>' : '') +
+        a.signIn.map(function (p) {
+          return '<a class="idp idp-' + p.key + '" href="/auth/' + p.key + '/start?next=' + encodeURIComponent(here) + '">' +
+            (LOGO[p.key] || '') + '<span>Continue with ' + escHtml(p.label) + '</span></a>';
+        }).join('') +
+        '<p class="acct-note">No new password. You don\u2019t need an account to use this website. This sign-in is only for the Leanova website. <a href="privacy.html#accounts">Privacy</a></p>';
+    } else return;
+    wrap.hidden = false;
+    function setOpen(on) {
+      pop.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on) { var f = pop.querySelector('a,button'); if (f) f.focus(); }
+    }
+    btn.addEventListener('click', function () { setOpen(pop.hidden); });
+    document.addEventListener('click', function (e) { if (!pop.hidden && !wrap.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { setOpen(false); btn.focus(); } });
+    var out = document.getElementById('acct-out');
+    if (out) out.addEventListener('click', function () {
+      fetch('/api/auth/signout', { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .then(function () { location.reload(); }, function () { location.reload(); });
     });
+    if (openPanel && !a.user) setOpen(true);
   });
 
   var btn = document.querySelector('.menu-btn'), nav = document.getElementById('nav');

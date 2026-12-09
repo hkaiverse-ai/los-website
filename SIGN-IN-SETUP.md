@@ -9,6 +9,7 @@ form fills in your name and email when you're signed in. Visitors never need an 
   the button they used first, then presses **Connect** on **My account**.
 - **Stays signed in.** The sign-in lasts 30 days on that device and renews while the person keeps visiting.
 - **Each provider is off until its settings exist** (see `.env.example`).
+- **No separate page.** "Sign in" in the header opens a small panel on the same page with the Google / Microsoft / Apple buttons.
 - **Nothing changes on GitHub Pages.** Sign-in needs the small server in `server/`. On GitHub Pages the
   website looks and works exactly as before, with no Sign in link.
 
