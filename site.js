@@ -71,6 +71,10 @@
       '<header class="top"><div class="wrap top-row">' +
       '<a class="brand" href="./" aria-label="Leanova Opex Solutions Private Limited, home">' + mark('brand-mark') +
       '<span class="brand-text"><b>LEANOVA OPEX SOLUTIONS</b><small>Private Limited</small></span></a>' +
+      '<div class="acct" id="acct" hidden><button class="acct-btn" type="button" id="acct-btn" aria-expanded="false" aria-controls="acct-pop" aria-haspopup="dialog">' +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' +
+      '<span class="acct-label" id="acct-label">Sign in</span></button>' +
+      '<div class="acct-pop" id="acct-pop" role="dialog" aria-labelledby="acct-title" hidden></div></div>' +
       '<a class="btn btn-gold btn-sm top-cta" href="contact.html#experts">Talk to our experts</a>' +
       '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>' +
       '<nav class="nav" id="nav" aria-label="Main"><div class="wrap nav-row">' +
@@ -96,6 +100,244 @@
       '</div><div class="foot-base"><span>\u00a9 ' + new Date().getFullYear() + ' Leanova Opex Solutions Private Limited. All rights reserved.</span>' +
       '<nav aria-label="Legal"><a href="privacy.html">Privacy Policy</a><a href="terms.html">Terms &amp; Conditions</a></nav></div></div></footer>';
   }
+
+  /* Leanova website account (optional). Only the website's own server answers /api/auth/me; on a
+     plain static host it does not exist, so nothing about sign-in is shown and every page works as before.
+     "Sign in" in the header opens a "Welcome back" card over the page: email + password (with sign-up,
+     emailed code and password reset) and the Google / Microsoft / Apple buttons. Other scripts
+     (contact.js, account.js) read the result from window.leanovaAccount. */
+  var LOGO = {
+    google: '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>',
+    microsoft: '<svg viewBox="0 0 21 21" aria-hidden="true"><path fill="#F25022" d="M1 1h9v9H1z"/><path fill="#7FBA00" d="M11 1h9v9h-9z"/><path fill="#00A4EF" d="M1 11h9v9H1z"/><path fill="#FFB900" d="M11 11h9v9h-9z"/></svg>',
+    apple: '<svg viewBox="0 0 17 20" aria-hidden="true"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.4.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9 0 0-2.7-1-2.7-4.1zM11.5 3c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>'
+  };
+  window.leanovaLogos = LOGO;
+  function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
+  /* Read once from the address bar, then removed from it:
+     ?signin_error=...  a Google / Microsoft sign-in did not work (shown in the card)
+     ?signin=1          open the sign-in card
+     ?reset=<token>     the link from a "Reset your password" email */
+  var signinError = '', resetToken = '', openCard = /[?&]signin=1(&|$)/.test(location.search);
+  (function () {
+    var m = /[?&]signin_error=([^&#]*)/.exec(location.search), r = /[?&]reset=([A-Za-z0-9_-]{20,})/.exec(location.search);
+    if (m) { try { signinError = decodeURIComponent(m[1].replace(/\+/g, ' ')); } catch (e) {} openCard = true; }
+    if (r) { resetToken = r[1]; openCard = true; }
+    window.leanovaSigninError = signinError;
+    if (m || r || openCard) {
+      var clean = location.search.replace(/([?&])(signin_error=[^&#]*|signin=1|reset=[^&#]*)(?=&|$)/g, '$1').replace(/&&+/g, '&').replace(/[?&]+$/, '').replace(/\?&/, '?');
+      if (window.history && history.replaceState) history.replaceState(null, '', location.pathname + clean + location.hash);
+    }
+  })();
+  window.leanovaAccount = (window.fetch ? fetch('/api/auth/me', { credentials: 'same-origin', cache: 'no-store' })
+    .then(function (r) { return r.ok && /json/.test(r.headers.get('content-type') || '') ? r.json() : null; })
+    .catch(function () { return null; }) : Promise.resolve(null));
+
+  function postJson(url, body) {
+    return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (d) {
+          if (!r.ok) { var e = new Error(d.error || 'Something went wrong. Please try again.'); e.field = d.field; throw e; }
+          return d;
+        });
+      }, function () { throw new Error('No connection. Please check your internet and try again.'); });
+  }
+
+  window.leanovaAccount.then(function (a) {
+    var wrap = document.getElementById('acct'), btn = document.getElementById('acct-btn'),
+        pop = document.getElementById('acct-pop'), label = document.getElementById('acct-label');
+    if (!a || !wrap) return;
+    var here = location.pathname + location.search;
+
+    /* ---------- signed in: a small menu under the name ---------- */
+    if (a.user) {
+      var first = String(a.user.name || '').split(' ')[0];
+      label.textContent = first || 'My account';
+      btn.setAttribute('aria-label', 'Your account' + (a.user.name ? ': ' + a.user.name : ''));
+      btn.setAttribute('aria-haspopup', 'true');
+      pop.innerHTML = '<p class="acct-title" id="acct-title">' + escHtml(a.user.name || 'Signed in') + '</p>' +
+        '<p class="acct-sub">' + escHtml(a.user.email) + '</p>' +
+        '<a class="acct-link" href="account.html">My account &amp; sign-in options</a>' +
+        '<button class="acct-link" type="button" id="acct-out">Sign out</button>';
+      wrap.hidden = false;
+      var setOpen = function (on) {
+        pop.hidden = !on; btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+        if (on) { var f = pop.querySelector('a,button'); if (f) f.focus(); }
+      };
+      btn.addEventListener('click', function () { setOpen(pop.hidden); });
+      document.addEventListener('click', function (e) { if (!pop.hidden && !wrap.contains(e.target)) setOpen(false); });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pop.hidden) { setOpen(false); btn.focus(); } });
+      document.getElementById('acct-out').addEventListener('click', function () {
+        postJson('/api/auth/signout').then(function () { location.reload(); }, function () { location.reload(); });
+      });
+      return;
+    }
+
+    /* ---------- signed out: "Welcome back" card over the page ---------- */
+    var providers = a.signIn || [], email = !!a.emailSignIn;
+    if (!providers.length && !email && !resetToken) return;
+    wrap.hidden = false;
+    btn.setAttribute('aria-controls', 'sc');
+    var overlay = document.createElement('div');
+    overlay.className = 'sc-overlay'; overlay.id = 'sc'; overlay.hidden = true;
+    overlay.innerHTML = '<div class="sc-card" role="dialog" aria-modal="true" aria-labelledby="sc-title">' +
+      '<button class="sc-close" type="button" aria-label="Close">×</button><div id="sc-body"></div></div>';
+    document.body.appendChild(overlay);
+    var body = overlay.querySelector('#sc-body'), lastEmail = '', signupData = null;
+
+    function providerButtons(verb) {
+      if (!providers.length) return '';
+      return (email ? '<div class="sc-or"><span>or</span></div>' : '') + providers.map(function (p) {
+        return '<a class="idp idp-' + p.key + '" href="/auth/' + p.key + '/start?next=' + encodeURIComponent(here) + '">' +
+          (LOGO[p.key] || '') + '<span>' + verb + ' ' + escHtml(p.label) + '</span></a>';
+      }).join('');
+    }
+    function field(name, type, label, auto, extra) {
+      return '<label class="sc-field"><span class="sc-vh">' + label + '</span><input name="' + name + '" type="' + type + '" placeholder="' + label +
+        '" autocomplete="' + auto + '"' + (extra || '') + '></label>';
+    }
+    var VIEWS = {
+      signin: function () {
+        return '<p class="sc-kicker">Please enter your details</p><h2 class="sc-title" id="sc-title">Welcome back</h2>' +
+          '<p class="sc-err" role="alert" hidden></p>' +
+          (email ? '<form class="sc-form" data-do="login" novalidate>' +
+            field('email', 'email', 'Email address', 'email', ' required value="' + escHtml(lastEmail) + '"') +
+            field('password', 'password', 'Password', 'current-password', ' required') +
+            '<div class="sc-row"><label class="sc-check"><input type="checkbox" name="remember" checked> Remember for 30 days</label>' +
+            '<button type="button" class="sc-link" data-view="forgot">Forgot password</button></div>' +
+            '<button class="sc-primary" type="submit">Sign in</button></form>' : '') +
+          providerButtons('Sign in with') +
+          (email ? '<p class="sc-foot">Don’t have an account? <button type="button" class="sc-link" data-view="signup">Sign up</button></p>' : '') +
+          '<p class="sc-fine">You don’t need an account to use this website. This account is only for the Leanova website. <a href="privacy.html#accounts">Privacy</a></p>';
+      },
+      signup: function () {
+        return '<p class="sc-kicker">Join Leanova</p><h2 class="sc-title" id="sc-title">Create your account</h2>' +
+          '<p class="sc-err" role="alert" hidden></p>' +
+          '<form class="sc-form" data-do="signup" novalidate>' +
+          field('name', 'text', 'Full name', 'name', ' required') +
+          field('email', 'email', 'Email address', 'email', ' required value="' + escHtml(lastEmail) + '"') +
+          field('password', 'password', 'Password (at least 8 characters)', 'new-password', ' required minlength="8"') +
+          '<div class="sc-row"><label class="sc-check"><input type="checkbox" name="remember" checked> Remember for 30 days</label></div>' +
+          '<button class="sc-primary" type="submit">Sign up</button></form>' +
+          providerButtons('Sign up with') +
+          '<p class="sc-foot">Already have an account? <button type="button" class="sc-link" data-view="signin">Sign in</button></p>';
+      },
+      verify: function () {
+        return '<p class="sc-kicker">One more step</p><h2 class="sc-title" id="sc-title">Check your email</h2>' +
+          '<p class="sc-text">We sent a 6-digit code to <b>' + escHtml(lastEmail) + '</b>. It works for 15 minutes.</p>' +
+          '<p class="sc-err" role="alert" hidden></p><p class="sc-ok" role="status" hidden></p>' +
+          '<form class="sc-form" data-do="verify" novalidate>' +
+          field('code', 'text', '6-digit code', 'one-time-code', ' required inputmode="numeric" maxlength="7" pattern="[0-9 ]*"') +
+          '<button class="sc-primary" type="submit">Verify and continue</button></form>' +
+          '<p class="sc-foot">No email? Check spam, or <button type="button" class="sc-link" data-do-click="resend">send a new code</button>. ' +
+          '<button type="button" class="sc-link" data-view="signup">Use a different email</button></p>';
+      },
+      forgot: function () {
+        return '<p class="sc-kicker">Forgot password</p><h2 class="sc-title" id="sc-title">Reset your password</h2>' +
+          '<p class="sc-text">Enter your email and we’ll send you a link to choose a new password.</p>' +
+          '<p class="sc-err" role="alert" hidden></p><p class="sc-ok" role="status" hidden></p>' +
+          '<form class="sc-form" data-do="forgot" novalidate>' + field('email', 'email', 'Email address', 'email', ' required value="' + escHtml(lastEmail) + '"') +
+          '<button class="sc-primary" type="submit">Send reset link</button></form>' +
+          '<p class="sc-foot"><button type="button" class="sc-link" data-view="signin">← Back to sign in</button></p>';
+      },
+      reset: function () {
+        return '<p class="sc-kicker">Reset password</p><h2 class="sc-title" id="sc-title">Choose a new password</h2>' +
+          '<p class="sc-err" role="alert" hidden></p>' +
+          '<form class="sc-form" data-do="reset" novalidate>' +
+          field('password', 'password', 'New password (at least 8 characters)', 'new-password', ' required minlength="8"') +
+          field('confirm', 'password', 'Type it again', 'new-password', ' required') +
+          '<button class="sc-primary" type="submit">Save and sign in</button></form>';
+      }
+    };
+    function show(view, message) {
+      body.innerHTML = VIEWS[view]();
+      if (message) say(message);
+      var f = body.querySelector('input:not([type=checkbox]):not([value]), input[value=""]') || body.querySelector('input,a,button');
+      if (f) f.focus();
+    }
+    function say(msg, ok) {
+      var e = body.querySelector(ok ? '.sc-ok' : '.sc-err'), other = body.querySelector(ok ? '.sc-err' : '.sc-ok');
+      if (other) other.hidden = true;
+      if (e) { e.textContent = msg || ''; e.hidden = !msg; }
+    }
+    function busy(form, on) { var b = form && form.querySelector('.sc-primary'); if (b) { b.disabled = on; b.classList.toggle('is-busy', on); } }
+    function failed(form, err) {
+      busy(form, false); say(err.message);
+      var bad = err.field && form && form.querySelector('[name="' + err.field + '"]');
+      if (bad) bad.focus();
+    }
+    var ACTIONS = {
+      login: function (v, form) {
+        lastEmail = v.email;
+        return postJson('/api/auth/login', { email: v.email, password: v.password, remember: !!v.remember }).then(function () { location.reload(); });
+      },
+      signup: function (v) {
+        lastEmail = v.email; signupData = { name: v.name, email: v.email, password: v.password, remember: !!v.remember };
+        return postJson('/api/auth/signup', signupData).then(function () { show('verify'); });
+      },
+      verify: function (v) {
+        return postJson('/api/auth/signup/verify', { email: lastEmail, code: v.code, remember: signupData ? signupData.remember : true }).then(function () { location.reload(); });
+      },
+      forgot: function (v, form) {
+        lastEmail = v.email;
+        return postJson('/api/auth/forgot', { email: v.email }).then(function () {
+          busy(form, false);
+          say('If there is a Leanova account for ' + v.email + ', we’ve sent an email. Please check your inbox (and spam).', true);
+        });
+      },
+      reset: function (v) {
+        if (v.password !== v.confirm) { var e = new Error('The two passwords are not the same.'); e.field = 'confirm'; return Promise.reject(e); }
+        return postJson('/api/auth/reset', { token: resetToken, password: v.password }).then(function () { location.reload(); });
+      }
+    };
+    body.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var form = e.target, v = {};
+      Array.prototype.forEach.call(form.elements, function (el) { if (el.name) v[el.name] = el.type === 'checkbox' ? el.checked : el.value.trim(); });
+      if (v.email !== undefined && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v.email)) { failed(form, { message: 'Please enter a valid email address.', field: 'email' }); return; }
+      busy(form, true); say('');
+      ACTIONS[form.getAttribute('data-do')](v, form).catch(function (err) { failed(form, err); });
+    });
+    body.addEventListener('click', function (e) {
+      var t = e.target.closest ? e.target.closest('[data-view],[data-do-click]') : null;
+      if (!t) return;
+      if (t.getAttribute('data-view')) { var inp = body.querySelector('input[name=email]'); if (inp && inp.value) lastEmail = inp.value.trim(); show(t.getAttribute('data-view')); return; }
+      if (t.getAttribute('data-do-click') === 'resend' && signupData) {
+        t.disabled = true;
+        postJson('/api/auth/signup', signupData).then(function () { say('A new code is on its way (it can take a minute).', true); }, function (err) { say(err.message); })
+          .then(function () { setTimeout(function () { t.disabled = false; }, 45000); });
+      }
+    });
+
+    var lastFocus = null;
+    function open(view, message) {
+      lastFocus = document.activeElement;
+      overlay.hidden = false; document.documentElement.classList.add('sc-lock');
+      btn.setAttribute('aria-expanded', 'true');
+      show(view, message);
+    }
+    function close() {
+      overlay.hidden = true; document.documentElement.classList.remove('sc-lock');
+      btn.setAttribute('aria-expanded', 'false');
+      if (lastFocus && lastFocus.focus) lastFocus.focus();
+    }
+    btn.addEventListener('click', function () { open('signin'); });
+    overlay.querySelector('.sc-close').addEventListener('click', close);
+    overlay.addEventListener('mousedown', function (e) { if (e.target === overlay) close(); });
+    document.addEventListener('keydown', function (e) {
+      if (overlay.hidden) return;
+      if (e.key === 'Escape') { close(); return; }
+      if (e.key === 'Tab') { // keep the keyboard inside the card
+        var f = overlay.querySelectorAll('a[href],button:not([disabled]),input:not([disabled])');
+        if (!f.length) return;
+        var firstEl = f[0], lastEl = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === firstEl) { e.preventDefault(); lastEl.focus(); }
+        else if (!e.shiftKey && document.activeElement === lastEl) { e.preventDefault(); firstEl.focus(); }
+      }
+    });
+    window.leanovaOpenSignIn = open;
+    if (resetToken) open('reset');
+    else if (openCard) open('signin', signinError);
+  });
 
   var btn = document.querySelector('.menu-btn'), nav = document.getElementById('nav');
   if (btn && nav) btn.addEventListener('click', function () {

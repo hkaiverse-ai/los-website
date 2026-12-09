@@ -701,3 +701,86 @@ ul.ev li i{grid-column:2;font-style:normal;font-size:12.5px;color:var(--muted)}
 .built-tags{display:flex;flex-wrap:wrap;gap:6px;padding-top:3px}
 .built-tags .tag{color:var(--body)}
 @media (max-width:900px){.ag-flow .ag-node+.ag-node::before,.ag-foundry .ag-node::before{background:rgba(214,176,100,.55)}}
+
+/* Leanova website account: header link, sign-in buttons, account page */
+.acct{position:relative;margin-left:auto}
+.acct:not([hidden]) + .top-cta{margin-left:0}
+.acct-btn{display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--line-2);color:var(--text);font:600 14px var(--sans);padding:7px 12px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.acct-btn:hover,.acct-btn[aria-expanded=true]{border-color:var(--gold);color:var(--gold-2)}
+.acct-btn svg{width:18px;height:18px;flex:none}
+.acct-pop{position:absolute;right:0;top:calc(100% + 10px);width:310px;z-index:80;background:#14161a;border:1px solid var(--line-2);border-radius:14px;padding:16px;display:grid;gap:10px;box-shadow:0 24px 60px -20px rgba(0,0,0,.8)}
+.acct-pop[hidden]{display:none}
+.acct-title{font:600 16px var(--head);color:var(--text)}
+.acct-sub{font-size:13.5px;color:var(--muted);margin-top:-6px;overflow-wrap:anywhere}
+.acct-note{font-size:12.5px;color:var(--muted);line-height:1.5}
+.acct-note a{color:var(--gold-2)}
+.acct-err{font-size:13.5px;padding:8px 10px;border-radius:8px;border:1px solid rgba(240,120,120,.5);background:rgba(240,120,120,.08)}
+.acct-link{display:block;width:100%;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);padding:10px 0 2px;color:var(--text);font:500 14.5px var(--sans);text-decoration:none;cursor:pointer}
+.acct-link:hover{color:var(--gold-2)}
+@media (max-width:600px){
+  .acct-label{display:none}
+  .acct-btn{padding:7px 9px}
+  .top .acct:not([hidden]) + .top-cta{margin-left:0}
+  .acct-pop{position:fixed;left:12px;right:12px;top:64px;width:auto}
+}
+.acct-card{max-width:560px;gap:16px}
+.idp-list{display:grid;gap:12px}
+.idp{display:flex;align-items:center;justify-content:center;gap:12px;min-height:48px;padding:10px 18px;border-radius:10px;font:600 15px var(--sans);text-decoration:none;border:1px solid #dadce0;background:#fff;color:#1f1f1f}
+.idp svg{width:20px;height:20px;flex:none}
+.idp:hover{box-shadow:0 0 0 3px rgba(214,176,100,.35)}
+.idp-apple{background:#000;color:#fff;border-color:#000}
+.idp-rows{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.idp-rows li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.idp-name{display:flex;align-items:center;gap:10px;font-weight:600;margin-right:auto}
+.idp-name svg{width:18px;height:18px}
+.idp-state{color:var(--gold-2);font-size:14px}
+.acct-h{font:600 18px var(--head);margin-top:12px}
+.acct-name{font:600 20px var(--head)}
+.acct-msg{padding:10px 14px;border-radius:10px;font-size:14.5px}
+.err-box{border:1px solid rgba(240,120,120,.5);background:rgba(240,120,120,.08)}
+.ok-box{border:1px solid rgba(214,176,100,.5);background:rgba(214,176,100,.08)}
+.acct-danger{color:#f3a3a3}
+
+/* "Welcome back" sign-in card (opens over the page from "Sign in" in the header) */
+html.sc-lock,html.sc-lock body{overflow:hidden}
+.sc-overlay{position:fixed;inset:0;z-index:200;background:rgba(6,7,9,.72);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;overflow-y:auto}
+.sc-overlay[hidden]{display:none}
+.sc-card{position:relative;width:100%;max-width:420px;margin:auto;background:#fff;color:#1d2433;border-radius:16px;padding:36px 32px 26px;box-shadow:0 30px 80px -20px rgba(0,0,0,.6);display:grid;gap:14px;font-family:var(--sans)}
+.sc-close{position:absolute;top:10px;right:12px;width:36px;height:36px;border:0;background:transparent;font-size:26px;line-height:1;color:#6b7280;cursor:pointer;border-radius:8px}
+.sc-close:hover{background:#f3f4f6;color:#111}
+.sc-kicker{color:#6b7280;font-size:14.5px;margin:0}
+.sc-title{font:700 30px/1.15 var(--head);color:#1d2433;margin:-6px 0 4px;letter-spacing:-.01em}
+.sc-text{font-size:14.5px;color:#4b5563;margin:0}
+.sc-text b{color:#111}
+.sc-form{display:grid;gap:12px}
+.sc-field{display:block}
+.sc-field input{width:100%;height:48px;border:1px solid #d6dae1;border-radius:10px;padding:0 14px;font:15px var(--sans);color:#111;background:#fff;box-sizing:border-box}
+.sc-field input::placeholder{color:#8a919c}
+.sc-field input:focus{outline:none;border-color:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.22)}
+.sc-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sc-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}
+.sc-check{display:flex;align-items:center;gap:8px;color:#374151;cursor:pointer}
+.sc-check input{width:16px;height:16px;margin:0;accent-color:#3b82f6}
+.sc-link{background:none;border:0;padding:0;color:#2563eb;text-decoration:underline;font:inherit;cursor:pointer}
+.sc-link:disabled{color:#9ca3af;cursor:default}
+.sc-primary{height:48px;border:0;border-radius:10px;background:#3b82f6;color:#fff;font:600 15.5px var(--sans);cursor:pointer;margin-top:6px}
+.sc-primary:hover{background:#2563eb}
+.sc-primary:disabled{opacity:.65;cursor:wait}
+.sc-or{display:flex;align-items:center;gap:12px;color:#9ca3af;font-size:13px}
+.sc-or::before,.sc-or::after{content:"";flex:1;height:1px;background:#e5e7eb}
+.sc-card .idp{border-color:#d6dae1;min-height:48px;font-weight:500}
+.sc-card .idp:hover{box-shadow:none;background:#f8fafc}
+.sc-card .idp-apple:hover{background:#1a1a1a}
+.sc-foot{text-align:center;font-size:14px;color:#6b7280;margin:4px 0 0}
+.sc-fine{text-align:center;font-size:12px;color:#9ca3af;margin:0}
+.sc-fine a{color:#6b7280}
+.sc-err,.sc-ok{margin:0;font-size:14px;padding:10px 12px;border-radius:10px}
+.sc-err{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+.sc-ok{background:#f0fdf4;border:1px solid #bbf7d0;color:#166534}
+.sc-card :focus-visible{outline:2px solid #2563eb;outline-offset:2px}
+@media (max-width:480px){.sc-card{padding:30px 20px 22px}.sc-title{font-size:26px}}
+.pw-form{display:grid;gap:10px;max-width:380px}
+.pw-field{display:grid;gap:6px;font-size:14px;color:var(--muted)}
+.pw-field[hidden]{display:none}
+.pw-field input{height:42px;border-radius:10px;border:1px solid var(--line-2);background:transparent;color:var(--text);padding:0 12px;font:15px var(--sans)}
+.pw-form .btn{justify-self:start}
