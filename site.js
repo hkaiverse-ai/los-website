@@ -50,6 +50,8 @@
 
   var main = document.getElementById('main');
   var page = main ? main.getAttribute('data-page') : '';
+  /* Leanova Voice runs as its own app on Azure. Change this one line when voice.leanovaopexsolutions.com is live. */
+  var VOICE = 'https://leanova-voice-app-evbuc3dzevhhd2ap.centralindia-01.azurewebsites.net/';
   var NAV = [
     ['home', './', 'Home'],
     ['founder', 'founder.html', 'Founder'],
@@ -59,6 +61,7 @@
     ['diagnostic', 'order-to-delivery-diagnostic.html', 'Diagnostic'],
     ['agents', 'ai-agents-microsoft-foundry.html', 'AI agents'],
     ['asf', 'asf.html', 'ASF\u2122'],
+    ['voice', VOICE, 'Leanova Voice'],
     ['work', 'work.html', 'Our work'],
     ['industries', 'industries.html', 'Industries'],
     ['contact', 'contact.html', 'Contact us']
@@ -79,7 +82,7 @@
       '<button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>' +
       '<nav class="nav" id="nav" aria-label="Main"><div class="wrap nav-row">' +
       NAV.map(function (n) {
-        return '<a href="' + n[1] + '"' + (n[0] === page ? ' aria-current="page"' : '') + (n[0] === 'asf' ? ' class="nav-asf"' : '') + '>' + n[2] + '</a>';
+        return '<a href="' + n[1] + '"' + (n[0] === page ? ' aria-current="page"' : '') + (n[0] === 'asf' || n[0] === 'voice' ? ' class="nav-asf"' : '') + '>' + n[2] + '</a>';
       }).join('') +
       '<a class="btn btn-gold btn-sm nav-cta" href="contact.html#experts">Talk to our experts</a>' +
       '</div></nav></header>';
@@ -93,7 +96,7 @@
       '<p class="small"><b style="color:var(--text)">Leanova Opex Solutions Private Limited.</b> Automation, AI, websites, software and operations improvement from one team.</p>' +
       '<div class="social"><a href="' + LI + '" target="_blank" rel="noopener" aria-label="Leanova on LinkedIn (opens in a new tab)">' + icon('linkedin') + '</a>' +
       '<a href="' + IG + '" target="_blank" rel="noopener" aria-label="Leanova on Instagram (opens in a new tab)">' + icon('instagram') + '</a></div></div>' +
-      '<div><h2>Company</h2><ul><li><a href="./">Home</a></li><li><a href="founder.html">Founder</a></li><li><a href="about.html">About us</a></li><li><a href="work.html#capabilities">Capabilities</a></li><li><a href="asf.html">ASF\u2122 Analysis Engine</a></li><li><a href="work.html">Our work</a></li><li><a href="work.html#studio">HKAIVERSE Capability Studio</a></li><li><a href="industries.html">Industries</a></li><li><a href="work.html#ventures">Related ventures</a></li><li><a href="contact.html">Contact</a></li></ul></div>' +
+      '<div><h2>Company</h2><ul><li><a href="./">Home</a></li><li><a href="founder.html">Founder</a></li><li><a href="about.html">About us</a></li><li><a href="work.html#capabilities">Capabilities</a></li><li><a href="asf.html">ASF\u2122 Analysis Engine</a></li><li><a href="' + VOICE + '">Leanova Voice (AI receptionist)</a></li><li><a href="work.html">Our work</a></li><li><a href="work.html#studio">HKAIVERSE Capability Studio</a></li><li><a href="industries.html">Industries</a></li><li><a href="work.html#ventures">Related ventures</a></li><li><a href="contact.html">Contact</a></li></ul></div>' +
       '<div><h2>Services</h2><ul><li><a href="services.html#automation">Automation &amp; AI</a></li><li><a href="order-to-delivery-diagnostic.html">Order-to-Delivery Diagnostic</a></li><li><a href="services.html#workflow">Workflow automation</a></li><li><a href="services.html#agents">AI agents &amp; assistants</a></li><li><a href="ai-agents-microsoft-foundry.html">AI agents on Microsoft Foundry</a></li><li><a href="services.html#websites">Websites &amp; software</a></li><li><a href="services.html#website">Website development</a></li><li><a href="services.html#operations">Operations &amp; people</a></li><li><a href="lean-consultants-hyderabad.html">Lean consulting</a></li><li><a href="services.html#asf-framework">ASF™ framework</a></li></ul></div>' +
       '<div><h2>Contact</h2><address><b>LEANOVA OPEX SOLUTIONS PRIVATE LIMITED</b><br>Registered office: H.No. 5-12/424 B, Road No. 2, Near Sai Baba Temple, Ameenpur, Hyderabad \u2013 502032, Telangana, India.<br>CIN: U62099TS2026PTC221079</address>' +
       '<ul style="margin-top:12px"><li><a href="mailto:' + EMAIL + '">' + EMAIL + '</a></li><li><a href="tel:' + TEL + '">' + PHONE + '</a></li></ul></div>' +
