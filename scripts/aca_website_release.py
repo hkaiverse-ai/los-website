@@ -108,23 +108,41 @@ def inspect(value: dict[str, Any], rows: list[dict[str, Any]], *, allow_stopped:
 
 def ready_snapshot(*, timeout: int = 90,
                    sleep: Callable[[float], None] = time.sleep) -> dict[str, Any]:
-    value, rows = app(), revisions()
-    try:
-        return inspect(value, rows)
-    except Held:
-        # Only a fully validated healthy, active, 100%-serving Stopped revision
-        # qualifies for a scale-to-zero wake request. Unknown states still fail.
-        state = inspect(value, rows, allow_stopped=True)
+    deadline = time.monotonic() + timeout
+    while True:
+        value, rows = app(), revisions()
+        try:
+            return inspect(value, rows)
+        except Held:
+            # Only a fully validated healthy, active, 100%-serving Stopped
+            # revision qualifies for a wake request. A transient state may be
+            # observed again, but is never accepted or treated as zero replicas.
+            try:
+                state = inspect(value, rows, allow_stopped=True)
+                break
+            except Held as waiting:
+                if str(waiting) != "Serving revision running state is not admitted":
+                    raise
+                if time.monotonic() >= deadline:
+                    raise Held("Website running state remained unknown; no wake or mutation performed") from waiting
+                sleep(3)
     fqdn = state["fqdn"]
     if not re.fullmatch(r"[a-z0-9.-]+\.azurecontainerapps\.io", fqdn):
         raise Held("Unexpected ACA hostname")
     with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=30) as response:
         if response.status != 200 or response.read(100).strip() != b"ok":
             raise Held("Website wake readiness endpoint failed")
-    deadline = time.monotonic() + timeout
     while True:
         value, rows = app(), revisions()
-        fresh = inspect(value, rows, allow_stopped=True)
+        try:
+            fresh = inspect(value, rows, allow_stopped=True)
+        except Held as waiting:
+            if str(waiting) != "Serving revision running state is not admitted":
+                raise
+            if time.monotonic() >= deadline:
+                raise Held("Website running state remained unknown after wake") from waiting
+            sleep(3)
+            continue
         if (fresh["serving"], fresh["image"]) != (state["serving"], state["image"]):
             raise Held("Serving release changed while waking the website")
         try:
