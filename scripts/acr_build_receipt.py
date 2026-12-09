@@ -19,6 +19,15 @@ def wait_receipt(run_id,tag,fetch,sleep=time.sleep,attempts=30):
         if attempt+1<attempts:sleep(5)
     raise TimeoutError('Build metadata did not reach verified success within the bounded wait')
 
+def safe_receipt(doc,run_id,tag,digest):
+    # Provider run documents can contain registry credentials or opaque tokens.
+    # Persist only public build identity, timestamps and the validated output.
+    receipt={'runId':run_id,'name':run_id,'status':'Succeeded',
+             'outputImages':[{'registry':REGISTRY+'.azurecr.io','repository':REPOSITORY,'tag':tag,'digest':digest}]}
+    for key in ('createTime','startTime','finishTime'):
+        if key in doc:receipt[key]=doc[key]
+    return receipt
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--run-id',required=True);parser.add_argument('--tag',required=True);parser.add_argument('--receipt',required=True)
@@ -28,6 +37,6 @@ def main():
         return json.loads(result.stdout)
     doc,digest=wait_receipt(args.run_id,args.tag,fetch)
     from pathlib import Path
-    Path(args.receipt).write_text(json.dumps(doc)+'\n')
+    Path(args.receipt).write_text(json.dumps(safe_receipt(doc,args.run_id,args.tag,digest))+'\n')
     print(digest)
 if __name__=='__main__':main()

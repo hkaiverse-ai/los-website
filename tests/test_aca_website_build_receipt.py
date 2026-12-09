@@ -25,6 +25,18 @@ class ReceiptTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):m.wait_receipt('cu5',TAG,lambda:doc)
         doc=self.success();doc['outputImages']*=2
         with self.assertRaises(RuntimeError):m.wait_receipt('cu5',TAG,lambda:doc)
+    def test_persisted_receipt_excludes_provider_credentials_and_opaque_fields(self):
+        import json
+        doc=self.success()
+        doc.update({'sourceRegistryAuth':{'password':'SECRET-MARKER'},'updateTriggerToken':'SECRET-MARKER','runErrorMessage':'SECRET-MARKER','logArtifact':{'url':'SECRET-MARKER'},'rawSourceUrl':'SECRET-MARKER','unknownFutureField':'SECRET-MARKER','createTime':'2026-12-09T19:00:00Z'})
+        doc['outputImages'][0]['futureCredential']='SECRET-MARKER'
+        receipt=m.safe_receipt(doc,'cu5',TAG,DIGEST)
+        serialized=json.dumps(receipt)
+        self.assertNotIn('SECRET-MARKER',serialized)
+        for field in ['sourceRegistryAuth','updateTriggerToken','runErrorMessage','logArtifact','rawSourceUrl','unknownFutureField','futureCredential']:self.assertNotIn(field,serialized)
+        self.assertEqual(set(receipt),{'runId','name','status','createTime','outputImages'})
+        self.assertEqual(set(receipt['outputImages'][0]),{'registry','repository','tag','digest'})
+        self.assertEqual(receipt['outputImages'][0]['digest'],DIGEST)
     def test_untrusted_build_identity_is_rejected_before_reading(self):
         fetch=Mock()
         with self.assertRaises(ValueError):m.wait_receipt('cu5;bad',TAG,fetch)
