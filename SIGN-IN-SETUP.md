@@ -4,7 +4,7 @@ The public Leanova website runs as a **static marketing site on Azure Container 
 
 Sales, inventory and store pages describe services and show explicitly illustrative workflows. They are not authenticated customer workspaces. Use the contact page to request a walkthrough or discuss a configured workspace.
 
-Leanova Voice is a separate application at `https://voiceai.leanovaopexsolutions.com`. Its authentication, provider registrations and callbacks belong to that application. The public marketing site does not sign visitors into Voice or HK products. Do not register marketing-site Google or Microsoft callbacks as a substitute for a product application's actual callback configuration.
+Leanova Voice is a separate application at `https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io`. Its authentication, provider registrations and callbacks belong to that application. The public marketing site does not sign visitors into Voice or HK products. Do not register marketing-site Google or Microsoft callbacks as a substitute for a product application's actual callback configuration.
 
 The optional website account server is retained as source and its tests still run. Enabling it would require a separately reviewed deployment, persistent account storage, provider configuration and end-to-end sign-in verification. No provider is claimed operational by the static deployment.
 
