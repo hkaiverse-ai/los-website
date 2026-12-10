@@ -116,3 +116,37 @@ test('email draft cannot start while intake is ready or while no message is ente
  assert.equal(n.location.href,undefined);
  assert.equal(n.posts().length,0);
 });
+
+test('qualification and allowed attribution reach both delivery paths without silent truncation', async () => {
+ const query='?solution=inventory&utm_source=LinkedIn&email=do-not-copy%40example.invalid';
+ const online=mount({search:query,hash:'#experts'});
+ await online.ready(true);
+ online.fill();
+ online.get('locations').value='2–5 locations';
+ online.get('timeline').value='Within a month';
+ online.submit();
+ const body=JSON.parse(online.posts()[0].options.body);
+ assert.equal(body.source,'linkedin');
+ assert.equal(body.page,'/contact.html?solution=inventory');
+ assert.equal(body.timeline,'Within a month');
+ assert.match(body.message,/^Locations affected: 2–5 locations\n\nClearly synthetic/);
+ assert.doesNotMatch(JSON.stringify(body),/do-not-copy/);
+ const offline=mount({search:query,hash:'#experts'});
+ await offline.ready(false);
+ offline.fill();
+ offline.get('locations').value='2–5 locations';
+ offline.get('timeline').value='Within a month';
+ offline.click('email-enquiry');
+ const draft=new URL(offline.location.href).searchParams.get('body');
+ for(const line of ['Locations affected: 2–5 locations','Starting point: Inventory and godowns','Source (channel hint): linkedin','Timeline: Within a month']) assert.ok(draft.includes(line),line);
+ assert.equal(offline.posts().length,0);
+ assert.doesNotMatch(draft,/do-not-copy/);
+});
+
+test('unrecognised campaign values and deceptive referrer suffixes do not enter the lead record', async () => {
+ const m=mount({search:'?utm_source=private%40example.invalid',referrer:'https://linkedin.com.example.invalid/'});
+ await m.ready();
+ m.fill();
+ m.submit();
+ assert.equal(JSON.parse(m.posts()[0].options.body).source,'website');
+});

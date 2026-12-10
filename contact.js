@@ -1,13 +1,17 @@
 (function () {
   var ENDPOINT = '/api/enquiries';
-  /* Where the visitor came from: ?utm_source=... (e.g. the LinkedIn Page button) or the referring site. */
+  /* Source is a channel hint, not verified attribution. Never copy free-form campaign values. */
   function leadSource() {
-    var m = /[?&]utm_source=([^&#]+)/.exec(location.search);
-    if (m) { try { return decodeURIComponent(m[1]).toLowerCase().slice(0, 40); } catch (_) { return 'website'; } }
+    var source = new URLSearchParams(location.search).get('utm_source');
+    if (source && ['google','bing','linkedin','meta','facebook','instagram'].includes(source.toLowerCase())) return source.toLowerCase();
     var ref = document.referrer || '';
-    if (/linkedin\.com/i.test(ref)) return 'linkedin';
-    if (/(facebook|instagram)\.com/i.test(ref)) return 'meta';
+    if (/^https?:\/\/(?:[a-z0-9-]+\.)*linkedin\.com(?:[/:?#]|$)/i.test(ref)) return 'linkedin';
+    if (/^https?:\/\/(?:[a-z0-9-]+\.)*(?:facebook|instagram)\.com(?:[/:?#]|$)/i.test(ref)) return 'meta';
     return 'website';
+  }
+  function locationsHint() {
+    var value = $('locations').value;
+    return ['1 location','2–5 locations','6–20 locations','21+ locations'].includes(value) ? value : '';
   }
   var SOURCE = leadSource();
 
@@ -112,6 +116,7 @@
   $('email-enquiry').addEventListener('click', function () {
     if (onlineAvailable !== false || $('botcheck').checked) return;
     var message = $('msg').value.trim();
+    $('msg-err').textContent = 'Tell us briefly what you need.';
     if (bad($('msg'), 'msg-err', !message)) { $('msg').focus(); return; }
     var lines = [
       ['Name', $('name').value.trim()],
@@ -119,9 +124,13 @@
       ['Organisation', $('org').value.trim()],
       ['Country', $('country').value.trim()],
       ['Phone', $('phone').value.trim()],
-      ['Topics', services().join(', ')]
+      ['Topics', services().join(', ')],
+      ['Locations affected', locationsHint()],
+      ['Starting point', context ? context[0] : ''],
+      ['Source (channel hint)', SOURCE]
     ];
-    if (mode === 'project') lines.push(['Timeline', $('timeline').value], ['Organisation size', $('size').value]);
+    lines.push(['Timeline', $('timeline').value]);
+    if (mode === 'project') lines.push(['Organisation size', $('size').value]);
     var details = lines.filter(function (row) { return row[1]; }).map(function (row) {
       return row[0] + ': ' + row[1];
     }).concat(['', message]).join('\r\n');
@@ -155,7 +164,9 @@
     var first = null, any = false;
     function check(input, errId, cond) { if (bad(input, errId, cond)) { any = true; first = first || input; } }
     check(form.querySelector('input[name=service]'), 'services-err', !services().length);
-    check($('msg'), 'msg-err', !$('msg').value.trim());
+    var message = $('msg').value.trim();
+    $('msg-err').textContent = message.length > 3900 ? 'Use 3,900 characters or fewer, or send your full message by email.' : 'Tell us briefly what you need.';
+    check($('msg'), 'msg-err', !message || message.length > 3900);
     check($('name'), 'name-err', !$('name').value.trim());
     $('email-err').textContent = $('email').value.trim().length>100 ? 'Use an email address of 100 characters or fewer.' : 'Enter a valid email address, like name@company.com.';
     check($('email'), 'email-err', $('email').value.trim().length>100 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim()));
@@ -164,7 +175,7 @@
     var name = $('name').value.trim(), email = $('email').value.trim(), org = $('org').value.trim();
     var picked = services();
     if ($('botcheck').checked) return;
-    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:$('msg').value.trim(),source:SOURCE,page:location.pathname+(context?'?solution='+encodeURIComponent(solution):''),timeline:mode==='project'?$('timeline').value:'',size:mode==='project'?$('size').value:'',hp:''};
+    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:(locationsHint() ? 'Locations affected: '+locationsHint()+'\n\n' : '')+message,source:SOURCE,page:location.pathname+(context?'?solution='+encodeURIComponent(solution):''),timeline:$('timeline').value,size:mode==='project'?$('size').value:'',hp:''};
     var encoded=JSON.stringify(data);
     if(!lastSubmission||lastSubmission.body!==encoded)lastSubmission={body:encoded,id:crypto.randomUUID()};
     var requestId=lastSubmission.id;

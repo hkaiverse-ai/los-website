@@ -33,3 +33,26 @@ test('preview labels use customer language and keep quantity versus expanded ful
 
 test('BFcache return refreshes externally saved acceptance without creating an order or rewriting storage',()=>{const staff=mount('sales');staff.submit('assignment','ENQ-102',{owner:'Priya Shah',due:'2026-12-10T10:00',next:'Review specs'});for(let i=0;i<3;i++)staff.click('progress','ENQ-102');const customer=mount('store',staff.storage,'?request=ENQ-102');customer.click('accept','ENQ-102');const accepted=staff.storage.get('leanova-product-ux-v2');assert.match(staff.app.innerHTML,/Issued · awaiting customer/);staff.emit('pageshow',{persisted:true});assert.match(staff.app.innerHTML,/Accepted by customer/);assert.match(staff.app.innerHTML,/Capture accepted order/);assert.equal(staff.storage.get('leanova-product-ux-v2'),accepted);assert.equal(staff.state().state.orders.length,0);staff.click('progress','ENQ-102');assert.equal(staff.state().state.orders.length,1);});
 test('ordinary or unchanged pageshow leaves the existing screen intact; malformed storage is not overwritten',()=>{const u=mount('sales');const first=u.app.innerHTML;u.emit('pageshow',{persisted:false});assert.equal(u.app.innerHTML,first);u.emit('pageshow',{persisted:true});assert.equal(u.app.innerHTML,first);u.storage.set('leanova-product-ux-v2','{invalid');u.emit('pageshow',{persisted:true});assert.match(u.app.innerHTML,/could not refresh the saved example/);assert.equal(u.storage.get('leanova-product-ux-v2'),'{invalid');assert.match(u.app.innerHTML,/Sample interiors team/);u.storage.delete('leanova-product-ux-v2');u.emit('pageshow',{persisted:true});assert.match(u.app.innerHTML,/fresh fictional example/);assert.equal(u.storage.has('leanova-product-ux-v2'),false);});
+
+test('basket updates a quantity without losing other items or resetting their order',()=>{
+  const u=mount('store');
+  for(const id of ['ply','lam'])u.click('cart',id,{closest:()=>({querySelector:()=>({value:'2'})})});
+  u.click('tab','list');
+  assert.match(u.app.innerHTML,/data-form="cartQuantity"/);
+  u.submit('cartQuantity','ply',{quantity:'7'});
+  assert.deepEqual(u.state().state.cart.map(i=>[i.productId,i.qty]),[['ply',7],['lam',2]]);
+  u.submit('cartQuantity','ply',{quantity:'2.5'});
+  assert.match(u.app.innerHTML,/Enter a whole quantity/);
+  assert.equal(u.state().state.cart[0].qty,7);
+});
+test('the saved sample opens the exact browser-local Sales enquiry',()=>{
+  const u=mount('store');
+  u.click('cart','ply',{closest:()=>({querySelector:()=>({value:'3'})})});
+  u.submit('enquiry','',{postcode:'500049'});
+  const id=u.state().own[0];
+  assert.match(u.app.innerHTML,new RegExp('sales.html\\?sample='+id));
+  const staff=mount('sales',u.storage,'?sample='+id);
+  assert.match(staff.app.innerHTML,new RegExp('data-form="assignment" data-id="'+id+'"'));
+  const fresh=mount('sales',new Map(),'?sample='+id);
+  assert.doesNotMatch(fresh.app.innerHTML,new RegExp(id));
+});

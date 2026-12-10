@@ -45,13 +45,18 @@
 
           <div class="field">
             <label for="msg" id="msg-label">How can we help?</label>
-            <textarea id="msg" placeholder="Example: our assembly line has frequent stoppages and we want to understand the main causes."></textarea>
-            <span class="err" id="msg-err" hidden>Tell us briefly what you need.</span>
+            <p class="small muted" id="msg-help">Tell us what slows your team down and what a useful result would look like. Please don’t include customer or patient records.</p>
+            <textarea id="msg" aria-describedby="msg-help msg-err" placeholder="Example: our assembly line has frequent stoppages and we want to understand the main causes."></textarea>
+            <span class="err" id="msg-err" hidden>Enter a description of up to 3,900 characters.</span>
           </div>
 
-          <div class="two" id="f-project" hidden>
+          <div class="two">
+            <div class="field"><label for="locations">Locations affected <span class="opt">(optional)</span></label>
+            <select id="locations"><option value="">Not sure yet</option><option>1 location</option><option>2–5 locations</option><option>6–20 locations</option><option>21+ locations</option></select></div>
             <div class="field"><label for="timeline">Preferred timeline <span class="opt">(optional)</span></label>
               <select id="timeline"><option value="">Not sure yet</option><option>Within a month</option><option>1–3 months</option><option>3–6 months</option><option>Later this year</option></select></div>
+          </div>
+          <div class="field" id="f-project" hidden>
             <div class="field"><label for="size">Organisation size <span class="opt">(optional)</span></label>
               <select id="size"><option value="">Choose one</option><option>1–20 people</option><option>21–100 people</option><option>101–500 people</option><option>More than 500</option></select></div>
           </div>
@@ -119,6 +124,6 @@
 </main>
 <div id="site-footer"></div>
 <script src="site.js?v=49"></script>
-<script src="contact.js?v=email-draft-1"></script>
+<script src="contact.js?v=lead-qualification-1"></script>
 </body>
 </html>

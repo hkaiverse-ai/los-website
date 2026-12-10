@@ -9,3 +9,15 @@ test('valid receipt submission preserves the approval boundary and focuses its a
 test('error feedback keeps the receipt draft and never marks an invalid whole-unit entry saved',()=>{const h=harness();h.changeRole('godown');h.click('newReceipt');h.form.entries[2][1]='0.5';h.events.submit({preventDefault(){},target:{closest:()=>h.form}});assert.match(h.feedback.textContent,/Use whole sheets/);assert.equal(h.focus.at(-1),'feedback');assert.match(h.app.innerHTML,/data-form="inward"/);assert.equal(h.form.entries[2][1],'0.5')});
 test('daily report retains all SKU variants and is explicitly named for horizontal keyboard navigation',()=>{const h=harness();h.click('view','report');assert.match(h.app.innerHTML,/class="table-wrap report-scroll" tabindex="0" role="region" aria-label="Daily quantity statement/);const labels=[...h.app.innerHTML.matchAll(/<tr><th>([\s\S]*?)<\/th>/g)].map(m=>m[1].replace(/<[^>]+>/g,' ')).filter(s=>!s.includes('Product / godown'));assert.equal(labels.length,12);assert.equal(new Set(labels).size,12);assert.equal(labels.filter(s=>s.includes('PLY-18')).length,3);assert.equal(labels.filter(s=>s.includes('PLY-12')).length,3)});
 test('no permissions or quantity engine changed with presentation fixes',()=>{assert.equal(createHash('sha256').update(read('quantity-engine.js')).digest('hex'),'cbb6e302bdeba4514f42e4d74e865c0596774365e77e0278e1043d8a986a7f13');const h=harness();assert.throws(()=>h.E.apply(h.E.initial(),{role:'owner',godownId:'g1'},'approveInward',{id:'IN-101',version:1}));});
+
+test('guided receipt opens the accessible branch view without adding pending stock',()=>{
+  const h=harness();
+  assert.match(h.app.innerHTML,/48 sheets on hand.*8 more are waiting for approval/);
+  h.click('receiptGuide','IN-101');
+  assert.match(h.app.innerHTML,/value="branch" selected/);
+  assert.match(h.app.innerHTML,/48 sheets on hand.*8 more are waiting for approval/);
+  assert.match(h.app.innerHTML,/id="receipt-IN-101"/);
+  h.click('approveInward','IN-101');
+  assert.match(h.app.innerHTML,/56 sheets on hand/);
+  assert.doesNotMatch(h.app.innerHTML,/8 more are waiting for approval/);
+});
