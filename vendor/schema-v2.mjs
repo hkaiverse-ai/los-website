@@ -35,7 +35,7 @@ export async function verifyV2Metadata(c,request){
    if(!object(response)||!Array.isArray(response.value)||response.value.length!==names.length)fail();
    const seen=new Set();
    for(const row of response.value){
-    if(!object(row)||!names.includes(row.LogicalName)||seen.has(row.LogicalName)||row.AttributeType!==type||row.IsValidForCreate!==true||!['None','ApplicationRequired','SystemRequired'].includes(row.RequiredLevel?.Value))fail();seen.add(row.LogicalName);
+    if(!object(row)||!names.includes(row.LogicalName)||seen.has(row.LogicalName)||row.AttributeType!==type||row.IsValidForCreate!==true||!['None','ApplicationRequired','SystemRequired','Recommended'].includes(row.RequiredLevel?.Value))fail();seen.add(row.LogicalName);
     const key=Object.keys(keys).find(key=>table.fields[key]===row.LogicalName),minimum=keys[key];
     if(type==='String'||type==='Memo'){if(!Number.isSafeInteger(row.MaxLength)||row.MaxLength<minimum||row.MaxLength>1048576)fail();}
     else if(type==='Integer'){if(!Number.isSafeInteger(row.MinValue)||!Number.isSafeInteger(row.MaxValue)||row.MinValue>1||row.MaxValue<PAYLOAD_LIMIT)fail();}
