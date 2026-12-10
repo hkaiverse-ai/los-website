@@ -46,7 +46,8 @@
     // Carry only existing, bounded topic/mode choices. Never copy form fields,
     // campaign values, return URLs or arbitrary query/fragment content.
     var href = HOSTED_FORM + (context ? '?solution=' + encodeURIComponent(solution) : '');
-    if (['#experts', '#project', '#review', '#asf'].includes(location.hash)) href += location.hash;
+    var hash = mode === 'project' && ['#review', '#asf'].includes(location.hash) ? location.hash : '#' + mode;
+    href += hash;
     link.href = href;
   }
   var mode = 'experts';
@@ -63,6 +64,7 @@
       ? 'Example: we need to track enquiries, follow-ups and stock approvals across our branches.'
       : 'Example: our assembly line has frequent stoppages and we want to understand the main causes.';
     $('submit-btn').textContent = btnLabel[m];
+    updateHostedEnquiryLink();
   }
   /* Signed in to the Leanova website (optional)? Fill in name and email, unless already typed. */
   if (window.leanovaAccount) window.leanovaAccount.then(function (a) {
