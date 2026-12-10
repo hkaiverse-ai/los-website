@@ -10,7 +10,9 @@ proposed schema. Runtime preflight authenticates the expected organization/app
 user, then reads only three table identities and seven typed attribute lists.
 It verifies actual String/Memo limits, create flags, required-level values,
 integer range and UTC-capable DateTime metadata. At most four metadata requests
-run concurrently, each clipped to one shared ten-second deadline; successful
+run concurrently, each clipped to one shared ten-second deadline. A failed batch
+retains its singleflight slot until all workers settle or honor cancellation,
+then returns the first failure; successful
 proof expires after60seconds. Public readiness uses its existing singleflight
 and positive/negative cache. Routine readiness never creates or reads customer
 rows. Native plugins, extra required columns, ownership and privileges still
@@ -28,7 +30,11 @@ An email is never shortened: the visible form and gateway require100characters
 or fewer and return a field-specific error with the form contents retained.
 
 Receipt reconciliation selects only small proof fields, never the full memo.
-Exact direct-connector legacy receipt replay still happens before v2/new-email
+V2 configuration always requires matching storage version, projection policy and
+payload length, including the first post-write reconciliation. Missing or null
+proof is an invalid v2 receipt, never inferred legacy provenance. Only explicit
+legacy configuration permits exact direct-connector legacy receipt replay before
+v2/new-email
 write checks, with no stock/lead/task updates and no invented full-payload proof.
 Legacy-only configuration cannot accept new writes. Its public form readiness
 stays false; no new public legacy-replay bypass was added because no existing
@@ -46,3 +52,14 @@ Admin schema specification: `lnv-receipt-v2.proposed.json`. Microsoft primary
 references: [memo limits](https://learn.microsoft.com/en-us/dotnet/api/microsoft.xrm.sdk.metadata.memoattributemetadata.maxlength?view=dataverse-sdk-latest),
 [transactional changesets](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/execute-batch-operations-using-web-api),
 [assignment and association privilege dependencies](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/security-access-rights).
+
+A narrower proposed initial intake option is to configure the intended owner as
+the verified website application user itself, for lead and task as well as the
+default-owned receipt. This avoids cross-owner assignment and team/BU grants.
+The proposed runtime role is Basic own-row Create/Read, with only the required
+Read/Write/Append/AppendTo on lead/task; no Assign/Delete/Share/organization read.
+An already authorized administrator may triage in Dynamics and assign to a human
+as a separate native Sales action. This option does not create a human task
+owner, send notifications or grant regular Sales users receipt access. It is a
+specification option only: no owner behavior, role or identity was changed. Any
+non-app owner still requires separate effective-access review before enabling.

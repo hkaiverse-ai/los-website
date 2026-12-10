@@ -36,7 +36,8 @@
     "receipt":"Basic Create+Read own receipts, no Write/Delete/Assign/Share; ownership audit column is not an ownership navigation binding.",
     "leadTask":"Create; Read/Write/Assign dependencies for configured owner plus task Append/lead AppendTo for regarding. Exact narrow scopes/team membership and assignee AppendTo requirement remain UNRESOLVED; this spec grants nothing.",
     "humanSales":"Explicit receipt-only read scope or separately reviewed sharing/ownership; not automatically provided by lead ownership.",
-    "never":"Do not broaden scope or disable ownership checks to make tests green."
+    "never":"Do not broaden scope or disable ownership checks to make tests green.",
+    "appOwnedIntakeOption":{"status":"SPECIFICATION_ONLY_NO_OWNER_CODE_CHANGE","owner":"Configure intended lead/task owner as exact verified WhoAmI application user; receipt defaults to app owner","privileges":"Basic own-row Create/Read; required Write/Append/AppendTo only on lead/task. No Assign/Delete/Share/organization-wide Read.","humanTriage":"Already authorized administrator triages and assigns through native Sales as a separate action. No human task-owner, notifications or normal Sales receipt-access claim.","nonAppOwner":"Still requires separate assignment/association/effective-access review; no automatic broader grant."}
   },
   "enablement": "DIRECT_DYNAMICS_ENABLED remains false until schema, actual metadata, owner/role and native synthetic acceptance have separate evidence. No fake production account/seed/login/connection values supplied."
 }

@@ -44,7 +44,9 @@ export async function verifyV2Metadata(c,request){
   });
  }
  // At most four in flight; caller provides a shared overall deadline.
- let index=0,failed=false;await Promise.all(Array.from({length:Math.min(4,jobs.length)},async()=>{while(!failed&&index<jobs.length){const job=jobs[index++];try{await job();}catch(error){failed=true;throw error;}}}));
+ let index=0,failed=false,firstError;
+ await Promise.allSettled(Array.from({length:Math.min(4,jobs.length)},async()=>{while(!failed&&index<jobs.length){const job=jobs[index++];try{await job();}catch(error){if(!failed){failed=true;firstError=error;}throw error;}}}));
+ if(failed)throw firstError;
  return {storageSchema:STORAGE_SCHEMA,projectionPolicy:PROJECTION_POLICY,requests:jobs.length};
 }
 export function acceptedPayload(input){

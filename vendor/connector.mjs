@@ -90,8 +90,8 @@ export class DataverseEnquiryConnector {
   if(row[m.payloadSha256]!==sha)fail('REQUEST_ID_CONFLICT');
   if(row[m.leadId]!==ids.lead||row[m.taskId]!==ids.task||row[m.schema]!==input.schema||!uuid.test(row[m.ownerId]??'')||!Number.isFinite(Date.parse(row[m.acceptedAt]))||!Number.isFinite(Date.parse(row[m.dueAt])))fail('INVALID_RECEIPT');
   const storedVersion=row[m.storageSchema];
-  if(storedVersion!==undefined&&storedVersion!==null){if(storedVersion!==STORAGE_SCHEMA||row[m.projectionPolicy]!==PROJECTION_POLICY||row[m.payloadLength]!==acceptedPayload(input).length)fail('INVALID_RECEIPT');}
-  // Legacy receipts remain exact replays; absence of v2 proof is never invented.
+  if(c.storageSchema===STORAGE_SCHEMA||(storedVersion!==undefined&&storedVersion!==null)){if(storedVersion!==STORAGE_SCHEMA||row[m.projectionPolicy]!==PROJECTION_POLICY||row[m.payloadLength]!==acceptedPayload(input).length)fail('INVALID_RECEIPT');}
+  // Only explicit legacy configuration can replay without v2 proof.
   // No lead/task update, even if configured owner or follow-up policy changed after original acceptance.
   return{status:'accepted',requestId:input.requestId,receiptId:ids.receipt,leadId:ids.lead,taskId:ids.task,ownerId:row[m.ownerId],acceptedAt:row[m.acceptedAt],followupDueAt:row[m.dueAt],acknowledgement:'not-sent-by-this-connector'};
  }
