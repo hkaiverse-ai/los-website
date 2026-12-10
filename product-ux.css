@@ -44,3 +44,11 @@
  .ux-top nav{grid-area:nav;gap:4px;min-width:0}
  .ux-top nav button,.ux-top nav a{padding:6px 8px;white-space:normal}
 }
+
+.ux-sale-guide{margin-block:20px 0}.ux-store-guide{margin-block:20px 0}
+@media(max-width:600px){
+ .ux-shop .ux-page-title{margin-bottom:14px}
+ .ux-shop-toolbar{margin-bottom:10px}
+ .ux-staff .ux-priorities button{min-height:52px;padding:7px 9px}
+ .ux-staff .ux-priorities{margin-bottom:10px}
+}

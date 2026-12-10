@@ -40,3 +40,19 @@
 }
 
 @media(min-width:701px) and (max-width:1100px){.ch-quick-paths{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.ch-how{padding:clamp(30px,5vw,62px) 0;scroll-margin-top:110px;background:var(--bg-2);border-block:1px solid var(--line)}
+.ch-how h2{max-width:30ch}.ch-service-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ch-service-paths a,.ch-example-card{display:grid;gap:8px;border:1px solid var(--line);border-radius:10px;padding:18px;background:var(--card);text-decoration:none;color:var(--text)}
+.ch-service-paths strong,.ch-example-card h3{color:var(--gold-2);font-size:1.1rem}.ch-service-paths p,.ch-example-card p{color:var(--body);margin:0;font-size:.92rem}
+.ch-service-paths a:hover,.ch-catalogue-detail>summary:hover{border-color:var(--gold)}
+.ch-example-card{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:0 0 16px}.ch-example-card h3{margin:4px 0 8px}.ch-example-card .btn{flex:none}
+.ch-catalogue-detail{margin-top:14px}.ch-catalogue-detail>summary{display:list-item;cursor:pointer;padding:12px 16px;border:1px solid var(--line);border-radius:8px;color:var(--gold-2);font-weight:650;min-height:44px}
+.ch-catalogue-detail[open]>summary{margin-bottom:12px}.ch-industry-examples{margin-block:16px 0}.ch-industry-examples .pj-explore>.wrap{width:100%}
+.ch-hero-art .ch-art-caption{display:block}
+@media(max-width:700px){.ch-how{scroll-margin-top:88px}.ch-service-paths{grid-template-columns:1fr;gap:8px}.ch-service-paths a{padding:12px 14px}.ch-example-card{display:grid}.ch-example-card .btn{width:max-content;max-width:100%}}
+
+.ch-demo-link{display:flex;gap:8px 20px;flex-wrap:wrap;margin:12px 0 0}.ch-demo-link a{display:inline-flex;align-items:center;min-height:44px}
+.ch-hero-direct{display:flex;gap:0 18px;flex-wrap:wrap;margin-top:9px}.ch-hero-direct a{display:inline-flex;align-items:center;gap:4px;min-height:44px;color:var(--gold-2);font-size:14px;font-weight:600;text-underline-offset:4px}
+.ch-hero-direct a:hover{text-decoration-thickness:2px}
+@media(max-width:360px){.ch-hero-direct{column-gap:12px}.ch-hero-direct a{font-size:13px}}

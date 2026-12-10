@@ -56,3 +56,11 @@ test('the saved sample opens the exact browser-local Sales enquiry',()=>{
   const fresh=mount('sales',new Map(),'?sample='+id);
   assert.doesNotMatch(fresh.app.innerHTML,new RegExp(id));
 });
+
+test('work comes before extra guidance without changing Store or Sales actions',()=>{
+ const shop=mount('store').app.innerHTML;
+ assert.ok(shop.indexOf('class="ux-product-grid"')<shop.indexOf('class="ux-panel ux-store-guide"'));
+ const sales=mount('sales').app.innerHTML;
+ assert.ok(sales.indexOf('aria-label="Enquiry worklist"')<sales.indexOf('aria-label="Guided sample quote follow-up"'));
+ assert.match(sales,/data-action="assignmentFocus"/);
+});
