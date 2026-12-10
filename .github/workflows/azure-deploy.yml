@@ -25,9 +25,12 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+      - run: npm run build:public
+      - run: npm run verify:public
       - run: npm test
       - run: node --test tests/*.test.mjs
+      - run: npm run test:gateway
       - run: python3 -m unittest discover -s tests -p 'test_aca_website*.py' -v
   deploy:
     concurrency:
@@ -70,7 +73,7 @@ jobs:
           log="$RUNNER_TEMP/website-acr-build.log"
           set +e
           az acr build --subscription "$AZURE_SUBSCRIPTION_ID" --registry "$ACR" \
-            --image "$tag" --file Dockerfile . 2>&1 | tee "$log"
+            --image "$tag" --file Dockerfile --platform linux/amd64 . 2>&1 | tee "$log"
           status=${PIPESTATUS[0]}
           set -e
           run_id="$(sed -nE 's/.*Queued a build with ID: ([A-Za-z0-9._-]+).*/\1/p' "$log" | tail -1)"

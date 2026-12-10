@@ -45,7 +45,7 @@ def revisions() -> list[dict[str, Any]]:
     return az(["containerapp", "revision", "list", *SCOPE, "--all"])
 
 
-def inspect(value: dict[str, Any], rows: list[dict[str, Any]], *, allow_stopped: bool = False) -> dict[str, Any]:
+def inspect(value: dict[str, Any], rows: list[dict[str, Any]], *, allow_stopped: bool = False, allow_scaled_to_zero: bool = False) -> dict[str, Any]:
     """Resolve default traffic, labels and readiness without inferring null as zero."""
     try:
         properties = value["properties"]
@@ -63,6 +63,12 @@ def inspect(value: dict[str, Any], rows: list[dict[str, Any]], *, allow_stopped:
         allowed_states = {"Running", "RunningAtMaxScale"}
         if allow_stopped:
             allowed_states.add("Stopped")
+        if allow_scaled_to_zero and serving.get("runningState") == "ScaledToZero":
+            minimum = serving["template"]["scale"].get("minReplicas")
+            physical_count = serving.get("replicas")
+            if type(minimum) is not int or minimum != 0 or type(physical_count) is not int or physical_count != 0:
+                raise Held("Scale-to-zero wake requires known zero floor and replica count")
+            allowed_states.add("ScaledToZero")
         if serving.get("runningState") not in allowed_states:
             raise Held("Serving revision running state is not admitted")
         labels, total, weights = set(), 0, {}
@@ -115,10 +121,10 @@ def ready_snapshot(*, timeout: int = 90,
             return inspect(value, rows)
         except Held:
             # Only a fully validated healthy, active, 100%-serving Stopped
-            # revision qualifies for a wake request. A transient state may be
+            # or known zero-floor/zero-replica ScaledToZero revision may wake. A transient state may be
             # observed again, but is never accepted or treated as zero replicas.
             try:
-                state = inspect(value, rows, allow_stopped=True)
+                state = inspect(value, rows, allow_stopped=True, allow_scaled_to_zero=True)
                 break
             except Held as waiting:
                 if str(waiting) != "Serving revision running state is not admitted":
@@ -129,13 +135,16 @@ def ready_snapshot(*, timeout: int = 90,
     fqdn = state["fqdn"]
     if not re.fullmatch(r"[a-z0-9.-]+\.azurecontainerapps\.io", fqdn):
         raise Held("Unexpected ACA hostname")
-    with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=30) as response:
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise Held("Website wake deadline expired; no wake or mutation performed")
+    with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=min(30, remaining)) as response:
         if response.status != 200 or response.read(100).strip() != b"ok":
             raise Held("Website wake readiness endpoint failed")
     while True:
         value, rows = app(), revisions()
         try:
-            fresh = inspect(value, rows, allow_stopped=True)
+            fresh = inspect(value, rows, allow_stopped=True, allow_scaled_to_zero=True)
         except Held as waiting:
             if str(waiting) != "Serving revision running state is not admitted":
                 raise

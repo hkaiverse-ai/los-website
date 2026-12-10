@@ -1,0 +1,31 @@
+import {DataverseEnquiryConnector,ConnectorError} from './vendor/connector.mjs';
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+function json(response){if(response.status!==200||!/^application\/json(?:;|$)/i.test(response.headers['content-type']??''))throw new ConnectorError('PREFLIGHT_FAILED');try{return JSON.parse(response.body);}catch{throw new ConnectorError('PREFLIGHT_FAILED');}}
+export function createDirectService({enabled=false,config,expectedApplicationUserId,expectedOrganizationId,tokenProvider,transport,now=Date.now,cacheMs=60000,timeoutMs=2000}={}){
+ if(!Number.isInteger(cacheMs)||cacheMs<1000||cacheMs>300000)throw new ConnectorError('INVALID_READINESS_CACHE');
+ let connector=null;
+ if(enabled===true){if(!uuid.test(expectedApplicationUserId??'')||!uuid.test(expectedOrganizationId??''))throw new ConnectorError('PREFLIGHT_IDENTITY_REQUIRED');connector=new DataverseEnquiryConnector({config,tokenProvider,transport,now,timeoutMs});}
+ let cached=null,inflight=null;
+ async function check(){
+  if(!connector)return false;
+  if(cached&&cached.until>now())return cached.available;
+  if(inflight)return inflight;
+  inflight=(async()=>{
+   let available=false;
+   try{
+    const who=json(await connector.request('GET','WhoAmI'));
+    if(who.UserId?.toLowerCase()!==expectedApplicationUserId.toLowerCase()||who.OrganizationId?.toLowerCase()!==expectedOrganizationId.toLowerCase())throw new ConnectorError('PREFLIGHT_IDENTITY_MISMATCH');
+    const m=connector.config.receipt;
+    const projection=json(await connector.request('GET',`${m.entitySet}?$select=${m.idField}&$top=0`));
+    if(!projection||!Array.isArray(projection.value)||projection.value.length!==0)throw new ConnectorError('PREFLIGHT_PROJECTION_INVALID');
+    available=true;
+   }catch{/* Public readiness reveals only availability, never identities or raw errors. */}
+   cached={available,until:now()+cacheMs};return available;
+  })().finally(()=>{inflight=null;});
+  return inflight;
+ }
+ return{
+  async available(){return check();},
+  async accept(envelope){if(!await check())throw new ConnectorError('CONTACT_UNAVAILABLE',{retryable:true});try{return await connector.accept(envelope);}catch(error){if(error.code!=='REQUEST_ID_CONFLICT'){cached={available:false,until:now()+cacheMs};}throw error;}}
+ };
+}

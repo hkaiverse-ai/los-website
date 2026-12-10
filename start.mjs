@@ -1,0 +1,23 @@
+import {fileURLToPath} from 'node:url';
+import {verifyPublic} from './scripts/verify-public.mjs';
+import {readFile} from 'node:fs/promises';
+import path from 'node:path';
+import {createPublicServer} from './public-server.mjs';
+import {createRestrictedFetchTransport} from './vendor/transport.mjs';
+import {createFederatedTokenProvider} from './federated-identity.mjs';
+const publicRoot=fileURLToPath(new URL('./.public-runtime/',import.meta.url));
+await verifyPublic(publicRoot);
+// The file contains reviewed metadata/IDs, not browser input or credentials. Mount it outside public/.
+async function connection(){
+ if(process.env.DIRECT_DYNAMICS_ENABLED!=='true')return{};
+ const file=path.resolve(process.env.DYNAMICS_CONNECTION_FILE||'');
+ const root=path.resolve(publicRoot);
+ if(file===root||file.startsWith(root+path.sep))throw new Error('PRIVATE_CONFIGURATION_REQUIRED');
+ const cfg=JSON.parse(await readFile(file,'utf8'));
+ const tokenProvider=await createFederatedTokenProvider({...cfg.identity,organizationOrigin:cfg.metadata?.organizationOrigin,enabled:true});
+ return{enabled:true,config:cfg.metadata,expectedApplicationUserId:cfg.expectedApplicationUserId,expectedOrganizationId:cfg.expectedOrganizationId,tokenProvider,transport:createRestrictedFetchTransport({organizationOrigin:cfg.metadata.organizationOrigin,allowNetwork:true})};
+}
+let directConnection={};try{directConnection=await connection();}catch{console.warn('Direct enquiry connection is not ready; online submission remains unavailable.');}
+let server;try{server=createPublicServer({root:publicRoot,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),directConnection});}catch{console.warn('Direct enquiry metadata is not ready; online submission remains unavailable.');server=createPublicServer({root:publicRoot,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean)});}
+server.listen(Number(process.env.PORT||8080),'0.0.0.0',()=>console.log('Leanova website gateway listening.'));
+for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>process.exit(0)));
