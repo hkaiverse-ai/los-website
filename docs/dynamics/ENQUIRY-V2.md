@@ -12,7 +12,12 @@ It verifies actual String/Memo limits, create flags, required-level values,
 integer range and UTC-capable DateTime metadata. At most four metadata requests
 run concurrently, each clipped to one shared ten-second deadline. A failed batch
 retains its singleflight slot until all workers settle or honor cancellation,
-then returns the first failure; successful
+then returns the first failure. A separate private admission set tracks the actual
+auth/transport work promises, not just their timeout wrappers. While aborted
+metadata work is still draining, another verification fails closed without
+starting more reads; a never-settling transport keeps this gate closed. Requests
+still return on their original timeout, and only actual settlement releases
+metadata admission. Normal auth/write request behavior is unchanged; successful
 proof expires after60seconds. Public readiness uses its existing singleflight
 and positive/negative cache. Routine readiness never creates or reads customer
 rows. Native plugins, extra required columns, ownership and privileges still

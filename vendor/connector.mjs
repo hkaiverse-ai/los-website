@@ -56,6 +56,7 @@ export function parseBatchResponse(response){
 }
 function bodyFields(mapping,values){return Object.fromEntries(Object.entries(values).map(([key,value])=>[mapping[key],value]));}
 export class DataverseEnquiryConnector {
+ #schemaWork=new Set();
  constructor({config,tokenProvider,transport,now=Date.now,timeoutMs=5000,maxResponseBytes=65536}={}){
   this.config=validateConfig(config);if(typeof tokenProvider!=='function'||typeof transport!=='function')fail('SERVER_CONNECTION_REQUIRED');
   if(!Number.isInteger(timeoutMs)||timeoutMs<10||timeoutMs>15000||!Number.isInteger(maxResponseBytes)||maxResponseBytes<256||maxResponseBytes>262144)fail('INVALID_TRANSPORT_LIMITS');
@@ -63,20 +64,22 @@ export class DataverseEnquiryConnector {
  }
  async verifyMetadata(){
   if(this.config.storageSchema!==STORAGE_SCHEMA)fail('SCHEMA_V2_NOT_VERIFIED');
-  if(this.schemaProof&&this.schemaProof.until>this.now())return true;
   if(this.schemaInflight)return this.schemaInflight;
+  if(this.#schemaWork.size)fail('SCHEMA_METADATA_DRAINING');
+  if(this.schemaProof&&this.schemaProof.until>this.now())return true;
   const deadline=performance.now()+10000;
-  this.schemaInflight=verifyV2Metadata(this.config,async(...args)=>{if(performance.now()>=deadline)fail('SCHEMA_V2_NOT_VERIFIED');const result=await this.request(args[0],args[1],args[2],args[3],Math.min(this.timeoutMs,Math.max(1,deadline-performance.now())));if(performance.now()>=deadline)fail('SCHEMA_V2_NOT_VERIFIED');return result;}).then(()=>{this.schemaProof={until:this.now()+60000};return true;}).finally(()=>{this.schemaInflight=null;});
+  this.schemaInflight=verifyV2Metadata(this.config,async(...args)=>{if(performance.now()>=deadline)fail('SCHEMA_V2_NOT_VERIFIED');const result=await this.request(args[0],args[1],args[2],args[3],Math.min(this.timeoutMs,Math.max(1,deadline-performance.now())),true);if(performance.now()>=deadline)fail('SCHEMA_V2_NOT_VERIFIED');return result;}).then(()=>{this.schemaProof={until:this.now()+60000};return true;}).finally(()=>{this.schemaInflight=null;});
   return this.schemaInflight;
  }
  ids(requestId){if(!uuid.test(requestId))fail('INVALID_ENQUIRY');return Object.fromEntries(['receipt','lead','task'].map(kind=>[kind,stableId(this.config.namespaceId,this.config.organizationOrigin+'|'+requestId.toLowerCase()+'|'+kind)]));}
- async request(method,path,body,extraHeaders={},timeoutMs=this.timeoutMs){
+ async request(method,path,body,extraHeaders={},timeoutMs=this.timeoutMs,trackSchemaDrain=false){
   const controller=new AbortController();let timer;
   try{
    const work=(async()=>{const auth=await this.tokenProvider({scope:this.config.organizationOrigin+'/.default',signal:controller.signal});if(!object(auth)||typeof auth.token!=='string'||!auth.token||/[\r\n]/.test(auth.token)||!Number.isFinite(auth.expiresOnTimestamp)||auth.expiresOnTimestamp<=this.now()+30000)fail('SERVER_IDENTITY_UNAVAILABLE');
     if(controller.signal.aborted)fail('CONNECTION_TIMEOUT',{retryable:true,uncertain:false});
     const response=await this.transport({url:this.config.organizationOrigin+'/api/data/v9.2/'+path,method,headers:{Authorization:'Bearer '+auth.token,Accept:'application/json','OData-Version':'4.0','OData-MaxVersion':'4.0',...extraHeaders},body,signal:controller.signal,redirect:'error',maxResponseBytes:this.maxResponseBytes});
     if(!object(response)||!Number.isInteger(response.status)||response.status<100||response.status>599||typeof response.body!=='string'||Buffer.byteLength(response.body)>this.maxResponseBytes)fail('INVALID_RESPONSE');response.headers=headersMap(response.headers);return response;})();
+   if(trackSchemaDrain){this.#schemaWork.add(work);work.then(()=>this.#schemaWork.delete(work),()=>this.#schemaWork.delete(work));}
    return await Promise.race([work,new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(new ConnectorError('CONNECTION_TIMEOUT',{retryable:true,uncertain:method!=='GET'}));},timeoutMs);})]);
   }catch(e){if(e instanceof ConnectorError)throw e;throw new ConnectorError('CONNECTION_FAILED',{retryable:true,uncertain:method!=='GET'});}finally{clearTimeout(timer);controller.abort();}
  }
