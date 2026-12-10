@@ -201,7 +201,7 @@
 
     sending = true;
     var btn = $('submit-btn');
-    btn.disabled = true; btn.textContent = 'Sending\u2026';
+    btn.disabled = true; btn.textContent = 'Checking acceptance\u2026';
 
     /* Remember exactly what was sent. If the visitor edits the form while the
        request is in flight, a late reply must not wipe those edits. */
@@ -216,7 +216,7 @@
     }
 
     var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 20000);
+    var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 85000);
     fetch(ENDPOINT, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json','X-Request-ID':requestId },
@@ -248,10 +248,11 @@
     }).catch(function (err) {
 
       if(err&&err.message==='EMAIL_TOO_LONG'){$('email-err').textContent='Use an email address of 100 characters or fewer.';bad($('email'),'email-err',true);$('email').focus();sendError('Your email address is too long. Your details are still here. Please check the highlighted field.');return;}
+      reference.textContent='Acceptance unconfirmed. Request reference: '+requestId;
       var timedOut = err && err.name === 'AbortError';
-      sendError(timedOut
+      sendError((timedOut
         ? 'Acceptance could not be confirmed. Your details are still here. Retry the same request, or email info@leanovaopexsolutions.com.'
-        : 'We could not confirm acceptance. Your details are still here. Retry, email info@leanovaopexsolutions.com or call +91 94918 87419.');
+        : 'We could not confirm acceptance. Your details are still here. Retry, email info@leanovaopexsolutions.com or call +91 94918 87419.')+' Request reference: '+requestId);
     }).then(function () {
       clearTimeout(timer);
       sending = false; btn.disabled = onlineAvailable!==true; btn.textContent = btnLabel[mode];

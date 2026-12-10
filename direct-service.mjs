@@ -1,4 +1,4 @@
-import {DataverseEnquiryConnector,ConnectorError} from './vendor/connector.mjs';
+import {DataverseEnquiryConnector,ConnectorError,createEnquiryOperation} from './vendor/connector.mjs';
 // Dataverse identities are GUIDs, not restricted RFC UUID versions.
 const guid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)&&value!=='00000000-0000-0000-0000-000000000000';
 function json(response){if(response.status!==200||!/^application\/json(?:;|$)/i.test(response.headers['content-type']??''))throw new ConnectorError('PREFLIGHT_FAILED');try{return JSON.parse(response.body);}catch{throw new ConnectorError('PREFLIGHT_FAILED');}}
@@ -30,6 +30,13 @@ export function createDirectService({enabled=false,config,expectedApplicationUse
  }
  return{
   async available(){return check();},
-  async accept(envelope){if(!await check())throw new ConnectorError('CONTACT_UNAVAILABLE',{retryable:true});try{return await connector.accept(envelope);}catch(error){if(error.code!=='REQUEST_ID_CONFLICT'){cached={available:false,until:now()+cacheMs};}throw error;}}
+  async accept(envelope,{signal}={}){
+   const operation=createEnquiryOperation({signal});
+   try{
+    if(operation.signal.aborted||operation.remaining()<=0)throw new ConnectorError('CONTACT_UNAVAILABLE',{retryable:true});
+    if(!await check()||operation.signal.aborted||operation.remaining()<=0)throw new ConnectorError('CONTACT_UNAVAILABLE',{retryable:true});
+    try{return await connector.accept(envelope,operation);}catch(error){if(error.code!=='REQUEST_ID_CONFLICT'&&!operation.signal.aborted&&operation.remaining()>0){cached={available:false,until:now()+cacheMs};}throw error;}
+   }finally{operation.close();}
+  }
  };
 }
