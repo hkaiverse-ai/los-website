@@ -54,12 +54,12 @@ function contactReceiver({service,now}){
   let rawPayload,payload;try{rawPayload=await readContact(req);payload=contactPayload(rawPayload)}catch(e){return fail(e.message==='TOO_LARGE'?413:e.message==='TIMEOUT'?408:400,e.message==='TOO_LARGE'?'TOO_LARGE':e.message==='TIMEOUT'?'REQUEST_TIMEOUT':'INVALID_BODY','Check your entry and try again.');}
   if(typeof rawPayload?.email==='string'&&rawPayload.email.trim().length>100)return fail(400,'EMAIL_TOO_LONG','Use an email address of 100 characters or fewer. Your details are still in the form.');
   if(!payload)return fail(400,'INVALID_ENQUIRY','Check your name, email, service and message.');
-  if(!await service.available())return fail(503,'CONTACT_UNAVAILABLE','Online enquiries are not connected. Please email info@leanovaopexsolutions.com or call +91 94918 87419.');
   const pending=requestId.toLowerCase();
   if(inflight.has(pending))return fail(409,'REQUEST_PENDING','This request is still being checked. Please wait before retrying.');
   inflight.add(pending);
+  const controller=new AbortController(),disconnected=()=>controller.abort();res.once('close',disconnected);
   try{
-   const ack=await service.accept({schema:'leanova.enquiry.v1',requestId,enquiry:payload});
+   const ack=await service.accept({schema:'leanova.enquiry.v1',requestId,enquiry:payload},{signal:controller.signal});
    if(ack?.status!=='accepted'||ack.requestId!==pending)throw Error('INVALID_ACK');
    // CRM identifiers, original owner, raw upstream errors and customer payload never enter public replies.
    return contactReply(res,202,{status:'accepted',requestId});
@@ -67,7 +67,7 @@ function contactReceiver({service,now}){
    if(error.code==='REQUEST_ID_CONFLICT')return fail(409,'REQUEST_CHANGED','This request changed. Start a new submission.');
    if(error.code==='CONTACT_UNAVAILABLE')return fail(503,'CONTACT_UNAVAILABLE','Online enquiries are unavailable. Your details are still in the form. Please email us.');
    return fail(502,'ACCEPTANCE_UNCONFIRMED','We could not confirm acceptance. Your details are still in the form. Please email us or retry the same request.');
-  }finally{inflight.delete(pending)}
+  }finally{res.off('close',disconnected);inflight.delete(pending)}
  };
 }
 
