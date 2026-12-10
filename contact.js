@@ -3,7 +3,7 @@
   /* Where the visitor came from: ?utm_source=... (e.g. the LinkedIn Page button) or the referring site. */
   function leadSource() {
     var m = /[?&]utm_source=([^&#]+)/.exec(location.search);
-    if (m) return decodeURIComponent(m[1]).toLowerCase().slice(0, 40);
+    if (m) { try { return decodeURIComponent(m[1]).toLowerCase().slice(0, 40); } catch (_) { return 'website'; } }
     var ref = document.referrer || '';
     if (/linkedin\.com/i.test(ref)) return 'linkedin';
     if (/(facebook|instagram)\.com/i.test(ref)) return 'meta';
@@ -14,6 +14,27 @@
   var $ = function (id) { return document.getElementById(id); };
   var form = $('enq');
   if (!form) return;
+  var contexts = {
+    hospital: ['AI receptionist for hospitals', 'svc-agents', 'Example: our reception team needs help with appointment requests, doctor timings and patient follow-ups.'],
+    inventory: ['Inventory and godowns', 'svc-inventory', 'Example: we need inward approvals, dispatch records and stock visibility across our godowns.'],
+    sales: ['Sales enquiries and follow-ups', 'svc-sales', 'Example: enquiries arrive by phone and WhatsApp, and we need clear follow-up ownership.'],
+    store: ['Website and online catalogue', 'svc-store', 'Example: customers should browse our products and request a quotation or delivery.'],
+    procurement: ['Supplier quotations and procurement', 'svc-procurement', 'Example: we compare supplier quotations manually and want to track pending procurement.'],
+    voice: ['AI voice assistance', 'svc-agents', 'Example: we want to capture missed enquiries and pass requests to the right staff member.'],
+    lean: ['Lean consulting', 'svc-lean', 'Example: we want to reduce delays and repeated work in our operations.'],
+    automation: ['Business workflow automation', 'svc-procurement', 'Example: we want to reduce repeated entry and track approvals.'],
+    foundry: ['AI integration', 'svc-agents', 'Example: we want an assistant connected to approved business information.'],
+    diagnostic: ['Process review', 'svc-lean', 'Example: we want to identify our main delays before choosing software.'],
+    service: ['Service coordination', 'svc-procurement', 'Example: we need to track service requests, technician assignments and reminders.']
+  };
+  var solution = new URLSearchParams(location.search).get('solution');
+  var context = Object.prototype.hasOwnProperty.call(contexts, solution) ? contexts[solution] : null;
+  if (context) {
+    $('svc-choose').checked = false;
+    $(context[1]).checked = true;
+    $('enquiry-topic').textContent = 'Your starting point: ' + context[0];
+    $('enquiry-topic').hidden = false;
+  }
   var mode = 'experts';
   var btnLabel = { experts: 'Send message', project: 'Send project enquiry' };
 
@@ -24,8 +45,8 @@
     form.setAttribute('aria-labelledby', 'tab-' + m);
     $('f-project').hidden = m !== 'project';
     $('msg-label').textContent = m === 'project' ? 'Describe the project' : 'How can we help?';
-    $('msg').placeholder = m === 'project'
-      ? 'Example: we want a voice agent to handle first-round screening calls, connected to our recruitment system.'
+    $('msg').placeholder = context ? context[2] : m === 'project'
+      ? 'Example: we need to track enquiries, follow-ups and stock approvals across our branches.'
       : 'Example: our assembly line has frequent stoppages and we want to understand the main causes.';
     $('submit-btn').textContent = btnLabel[m];
   }
@@ -41,8 +62,8 @@
   function fromHash() {
     var h = (location.hash || '').slice(1);
     if (h === 'project' || h === 'experts') { setMode(h); showForm(); }
-    if (h === 'review') { setMode('project'); showForm(); var ca = $('svc-agents'); if (ca) ca.checked = true; if (!$('msg').value) $('msg').value = 'I would like to book the one-week agent readiness review. The agent or pilot we want reviewed: '; }
-    if (h === 'asf') { setMode('project'); showForm(); var cb = $('svc-asf'); if (cb) cb.checked = true; if (!$('msg').value) $('msg').value = 'I would like pilot access to the ASF Analysis Workspace. Our company and what we want to analyse: '; }
+    if (h === 'review') { setMode('project'); showForm(); var ca = $('svc-agents'); if (ca) { ca.checked = true; $('svc-choose').checked = false; } if (!$('msg').value) $('msg').value = 'I would like to book the one-week agent readiness review. The agent or pilot we want reviewed: '; }
+    if (h === 'asf') { setMode('project'); showForm(); var cb = $('svc-asf'); if (cb) { cb.checked = true; $('svc-choose').checked = false; var more = cb.closest('details'); if (more) more.open = true; } if (!$('msg').value) $('msg').value = 'I would like pilot access to the ASF Analysis Workspace. Our company and what we want to analyse: '; }
   }
   window.addEventListener('hashchange', fromHash);
   setMode('experts');
@@ -59,7 +80,10 @@
   function showForm() { form.hidden = false; $('result').hidden = true; var o = $('send-ok'); if (o) o.hidden = true; }
   function sendError(text) { var e = $('send-err'); e.textContent = text; e.hidden = !text; }
   form.addEventListener('change', function (e) {
-    if (e.target.name === 'service' && services().length) bad(null, 'services-err', false);
+    if (e.target.name === 'service') {
+      if (e.target.checked && e.target.id !== 'svc-choose') $('svc-choose').checked = false;
+      if (services().length) bad(null, 'services-err', false);
+    }
   });
 
   var onlineAvailable=null,lastSubmission=null;
@@ -67,11 +91,22 @@
   resultHeading.textContent='Enquiry accepted for processing';
   resultCopy.textContent='Your enquiry was accepted for processing. Email delivery is not yet confirmed. Keep the request reference below.';
   var reference=document.createElement('p');reference.id='enquiry-reference';$('result').insertBefore(reference,$('again'));
-  fetch('/api/enquiries/status',{cache:'no-store',credentials:'same-origin'}).then(function(r){return r.json();}).then(function(v){onlineAvailable=v.available===true;if(!onlineAvailable){sendError('Online enquiries are not connected. Please email info@leanovaopexsolutions.com or call +91 94918 87419.');$('submit-btn').disabled=true;}}).catch(function(){sendError('We could not check online enquiries. You can email info@leanovaopexsolutions.com or call +91 94918 87419.');});
+  function readiness(available) {
+    onlineAvailable = available === true;
+    $('submit-btn').disabled = !onlineAvailable;
+    $('contact-availability').textContent = onlineAvailable
+      ? 'Online enquiries are available. You can also email, call or use WhatsApp.'
+      : 'The online form is currently unavailable. Please use email, phone or WhatsApp above to reach our team.';
+  }
+  fetch('/api/enquiries/status', {cache:'no-store', credentials:'same-origin'})
+    .then(function(r) { if (!r.ok) throw new Error('STATUS_UNAVAILABLE'); return r.json(); })
+    .then(function(v) { readiness(v && v.available === true); })
+    .catch(function() { readiness(false); });
   var sending = false;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (sending) return;
+    if (onlineAvailable !== true) { readiness(false); return; }
     sendError('');
     var okNote = $('send-ok'); if (okNote) okNote.hidden = true;
     var first = null, any = false;
@@ -85,7 +120,7 @@
     var name = $('name').value.trim(), email = $('email').value.trim(), org = $('org').value.trim();
     var picked = services();
     if ($('botcheck').checked) return;
-    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:$('msg').value.trim(),source:SOURCE,page:location.pathname,timeline:mode==='project'?$('timeline').value:'',size:mode==='project'?$('size').value:'',hp:''};
+    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:$('msg').value.trim(),source:SOURCE,page:location.pathname+(context?'?solution='+encodeURIComponent(solution):''),timeline:mode==='project'?$('timeline').value:'',size:mode==='project'?$('size').value:'',hp:''};
     var encoded=JSON.stringify(data);
     if(!lastSubmission||lastSubmission.body!==encoded)lastSubmission={body:encoded,id:crypto.randomUUID()};
     var requestId=lastSubmission.id;
@@ -129,7 +164,9 @@
         ok.hidden = false;
         return;
       }
-      form.reset(); setMode(mode);
+      form.reset();
+      if (context) { $('svc-choose').checked = false; $(context[1]).checked = true; }
+      setMode(mode);
       form.hidden = true;
       $('result').hidden = false;
       $('result').focus();
@@ -141,7 +178,7 @@
         : 'We could not confirm acceptance. Your details are still here. Retry, email info@leanovaopexsolutions.com or call +91 94918 87419.');
     }).then(function () {
       clearTimeout(timer);
-      sending = false; btn.disabled = onlineAvailable===false; btn.textContent = btnLabel[mode];
+      sending = false; btn.disabled = onlineAvailable!==true; btn.textContent = btnLabel[mode];
     });
   });
 

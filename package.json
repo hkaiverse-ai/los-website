@@ -2,15 +2,21 @@
   "name": "los-website",
   "version": "1.0.0",
   "private": true,
-  "description": "Leanova website (leanovaopexsolutions.com) with optional Google / Microsoft / Apple sign-in",
+  "description": "Leanova public website and direct enquiry gateway; legacy identity regression source retained separately.",
   "type": "module",
   "scripts": {
-    "start": "node --env-file-if-exists=.env server/index.js",
-    "test": "node --test \"server/test/*.test.mjs\""
+    "start": "npm run build:public && node start.mjs",
+    "build:public": "node scripts/build-public.mjs",
+    "verify:public": "node scripts/verify-public.mjs",
+    "test": "node --test server/test/*.test.mjs",
+    "test:website": "node --test tests/*.test.mjs",
+    "test:gateway": "node --test test/*.test.mjs",
+    "start:legacy-identity": "node --env-file-if-exists=.env server/index.js"
   },
   "dependencies": {
-    "express": "^4.21.2",
-    "jose": "^6.3.0"
+    "@azure/identity": "4.14.1",
+    "express": "4.22.3",
+    "jose": "6.3.1"
   },
   "engines": {
     "node": ">=22"

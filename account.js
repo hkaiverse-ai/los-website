@@ -20,7 +20,7 @@
       if (!a) {
         show('acct-error', '');
         show('acct-ok', '');
-        $('acct-who').innerHTML = '<p class="acct-name">Website accounts are not enabled on this public site.</p><p>For a configured workspace, <a href="contact.html#project">request a walkthrough</a>. Leanova Voice has its own <a href="https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io">application and sign-in</a>.</p>';
+        $('acct-who').innerHTML = '<p class="acct-name">Website accounts are not enabled on this public site.</p><p>For a configured workspace, <a href="contact.html#project">request a walkthrough</a>. Leanova Voice has its own <a href="https://aireceptionist.leanovaopexsolutions.com">application and sign-in</a>.</p>';
         $('acct-body').hidden = true;
         return;
       }
