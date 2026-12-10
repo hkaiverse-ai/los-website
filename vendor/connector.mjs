@@ -10,6 +10,8 @@ export const validDataverseHostname=hostname=>typeof hostname==='string'&&/^[a-z
 
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Only Dataverse identity fields use unconstrained hexadecimal GUIDs.
+const guid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)&&value!=='00000000-0000-0000-0000-000000000000';
 const identifier=v=>typeof v==='string'&&/^[A-Za-z_][A-Za-z0-9_]{0,100}$/.test(v);
 const canonical=v=>Array.isArray(v)?v.map(canonical):object(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,canonical(v[k])])):v;
 const fingerprint=v=>crypto.createHash('sha256').update(JSON.stringify(canonical(v))).digest('hex');
@@ -26,7 +28,7 @@ function validateConfig(value){
  if(new Set(['receipt','lead','task'].map(k=>c[k].entitySet)).size!==3)fail('INVALID_METADATA_MAPPING');
  const required={receipt:['name','requestId','payloadSha256','leadId','taskId','ownerId','acceptedAt','dueAt','schema'],lead:['name','topic','email','company','phone','description'],task:['subject','description','dueAt']};
  for(const [group,keys]of Object.entries(required))if(keys.some(k=>!identifier(c[group].fields[k])))fail('INVALID_METADATA_MAPPING');
- if(!identifier(c.owner.entitySet)||!uuid.test(c.owner.id??'')||c.owner.verifiedActive!==true||!identifier(c.lead.ownerNavigation)||!identifier(c.task.ownerNavigation)||!identifier(c.task.regardingLeadNavigation)||new Set([c.task.ownerNavigation,c.task.regardingLeadNavigation]).size!==2)fail('OWNER_OR_NAVIGATION_NOT_VERIFIED');
+ if(!identifier(c.owner.entitySet)||!guid(c.owner.id)||c.owner.verifiedActive!==true||!identifier(c.lead.ownerNavigation)||!identifier(c.task.ownerNavigation)||!identifier(c.task.regardingLeadNavigation)||new Set([c.task.ownerNavigation,c.task.regardingLeadNavigation]).size!==2)fail('OWNER_OR_NAVIGATION_NOT_VERIFIED');
  if(!Number.isInteger(c.followupMinutes)||c.followupMinutes<1||c.followupMinutes>43200)fail('INVALID_FOLLOWUP_POLICY');
  if(c.storageSchema!==undefined&&c.storageSchema!==STORAGE_SCHEMA)fail('INVALID_STORAGE_SCHEMA');
  if(c.storageSchema===STORAGE_SCHEMA)validateV2Config(c);
@@ -91,7 +93,7 @@ export class DataverseEnquiryConnector {
   let row;try{row=JSON.parse(response.body);}catch{fail('INVALID_RECEIPT');}
   if(!object(row)||row[c.receipt.idField]!==ids.receipt||row[m.requestId]!==input.requestId)fail('INVALID_RECEIPT');
   if(row[m.payloadSha256]!==sha)fail('REQUEST_ID_CONFLICT');
-  if(row[m.leadId]!==ids.lead||row[m.taskId]!==ids.task||row[m.schema]!==input.schema||!uuid.test(row[m.ownerId]??'')||!Number.isFinite(Date.parse(row[m.acceptedAt]))||!Number.isFinite(Date.parse(row[m.dueAt])))fail('INVALID_RECEIPT');
+  if(row[m.leadId]!==ids.lead||row[m.taskId]!==ids.task||row[m.schema]!==input.schema||!guid(row[m.ownerId])||!Number.isFinite(Date.parse(row[m.acceptedAt]))||!Number.isFinite(Date.parse(row[m.dueAt])))fail('INVALID_RECEIPT');
   const storedVersion=row[m.storageSchema];
   if(c.storageSchema===STORAGE_SCHEMA||(storedVersion!==undefined&&storedVersion!==null)){if(storedVersion!==STORAGE_SCHEMA||row[m.projectionPolicy]!==PROJECTION_POLICY||row[m.payloadLength]!==acceptedPayload(input).length)fail('INVALID_RECEIPT');}
   // Only explicit legacy configuration can replay without v2 proof.

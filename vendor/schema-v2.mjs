@@ -7,7 +7,7 @@ export const LEAD_LIMITS=Object.freeze({name:50,topic:300,email:100,company:100,
 const fail=()=>{throw new ConnectorError('SCHEMA_V2_NOT_VERIFIED');};
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const identifier=v=>typeof v==='string'&&/^[A-Za-z_][A-Za-z0-9_]{0,100}$/.test(v);
-const fields={receipt:{String:{name:44,requestId:36,payloadSha256:64,leadId:36,taskId:36,ownerId:36,schema:18,storageSchema:STORAGE_SCHEMA.length,projectionPolicy:PROJECTION_POLICY.length},Memo:{fullPayloadJson:PAYLOAD_LIMIT},Integer:{payloadLength:PAYLOAD_LIMIT},DateTime:{acceptedAt:0,dueAt:0}},lead:{String:LEAD_LIMITS},task:{String:{subject:'Follow up website enquiry'.length,description:2000},DateTime:{dueAt:0}}};
+const fields={receipt:{String:{name:44,requestId:36,payloadSha256:64,leadId:36,taskId:36,ownerId:36,schema:18,storageSchema:STORAGE_SCHEMA.length,projectionPolicy:PROJECTION_POLICY.length},Memo:{fullPayloadJson:PAYLOAD_LIMIT},Integer:{payloadLength:PAYLOAD_LIMIT},DateTime:{acceptedAt:0,dueAt:0}},lead:{String:{name:LEAD_LIMITS.name,topic:LEAD_LIMITS.topic,email:LEAD_LIMITS.email,company:LEAD_LIMITS.company,phone:LEAD_LIMITS.phone},Memo:{description:LEAD_LIMITS.description}},task:{String:{subject:'Follow up website enquiry'.length},Memo:{description:2000},DateTime:{dueAt:0}}};
 export function validateV2Config(c){
  if(c.storageSchema!==STORAGE_SCHEMA)fail();
  for(const group of Object.keys(fields)){
