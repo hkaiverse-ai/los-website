@@ -39,6 +39,9 @@
     $('enquiry-topic').textContent = 'Your starting point: ' + context[0];
     $('enquiry-topic').hidden = false;
   }
+  var salesRoute = $('sales-enquiry-route'), salesLink = $('sales-enquiry-link');
+  var salesHandoff = !!(salesRoute && salesLink &&
+    (location.hostname === 'leanovaopexsolutions.com' || location.hostname === 'www.leanovaopexsolutions.com'));
   var mode = 'experts';
   var btnLabel = { experts: 'Send message', project: 'Send project enquiry' };
 
@@ -98,20 +101,15 @@
   var reference=document.createElement('p');reference.id='enquiry-reference';$('result').insertBefore(reference,$('again'));
   // The static homepage cannot host the enquiry API. Offer a normal link to
   // the first-party Sales host; do not relay entered details or POST cross-origin.
-  var salesHandoff = useSalesHandoff();
-  function useSalesHandoff() {
-    var host = location.hostname;
-    return host === 'leanovaopexsolutions.com' || host === 'www.leanovaopexsolutions.com';
-  }
   function updateSalesHandoff() {
     if (!salesHandoff) return;
     var params = new URLSearchParams();
     if (context) params.set('solution', solution);
     if (SOURCE !== 'website') params.set('utm_source', SOURCE);
     var h = (location.hash || '').slice(1);
-    if (h !== 'review' && h !== 'asf') h = mode;
+    if (mode !== 'project' || (h !== 'review' && h !== 'asf')) h = mode;
     var query = params.toString();
-    $('sales-enquiry-link').setAttribute('href',
+    salesLink.setAttribute('href',
       'https://sales.leanovaopexsolutions.com/contact.html' + (query ? '?' + query : '') + '#' + h);
   }
   function readiness(available) {
@@ -119,7 +117,7 @@
     $('submit-btn').disabled = !onlineAvailable;
     $('submit-btn').hidden = !onlineAvailable;
     $('email-enquiry').hidden = onlineAvailable;
-    $('sales-enquiry-route').hidden = onlineAvailable || !salesHandoff;
+    if (salesRoute) salesRoute.hidden = onlineAvailable || !salesHandoff;
     updateSalesHandoff();
     if (onlineAvailable) {
       $('email-draft-note').hidden = true;
@@ -129,7 +127,7 @@
     $('contact-availability').textContent = onlineAvailable
       ? 'Online enquiries are available. You can also email, call or use WhatsApp.'
       : salesHandoff
-        ? 'Open the online form on Leanova Sales, or stay here to prepare an email draft.'
+        ? 'The online form opens on Leanova Sales. Details entered here won’t carry over; use the email draft to keep them.'
         : 'The online form is currently unavailable. Use the form to prepare an email draft, or contact us by email, phone or WhatsApp.';
   }
   fetch('/api/enquiries/status', {cache:'no-store', credentials:'same-origin'})
