@@ -1,10 +1,11 @@
 import {DataverseEnquiryConnector,ConnectorError} from './vendor/connector.mjs';
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+// Dataverse identities are GUIDs, not restricted RFC UUID versions.
+const guid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)&&value!=='00000000-0000-0000-0000-000000000000';
 function json(response){if(response.status!==200||!/^application\/json(?:;|$)/i.test(response.headers['content-type']??''))throw new ConnectorError('PREFLIGHT_FAILED');try{return JSON.parse(response.body);}catch{throw new ConnectorError('PREFLIGHT_FAILED');}}
 export function createDirectService({enabled=false,config,expectedApplicationUserId,expectedOrganizationId,tokenProvider,transport,now=Date.now,cacheMs=60000,timeoutMs=2000}={}){
  if(!Number.isInteger(cacheMs)||cacheMs<1000||cacheMs>300000)throw new ConnectorError('INVALID_READINESS_CACHE');
  let connector=null;
- if(enabled===true){if(!uuid.test(expectedApplicationUserId??'')||!uuid.test(expectedOrganizationId??''))throw new ConnectorError('PREFLIGHT_IDENTITY_REQUIRED');connector=new DataverseEnquiryConnector({config,tokenProvider,transport,now,timeoutMs});}
+ if(enabled===true){if(!guid(expectedApplicationUserId)||!guid(expectedOrganizationId))throw new ConnectorError('PREFLIGHT_IDENTITY_REQUIRED');connector=new DataverseEnquiryConnector({config,tokenProvider,transport,now,timeoutMs});}
  let cached=null,inflight=null;
  async function check(){
   if(!connector)return false;
