@@ -68,3 +68,39 @@ as a separate native Sales action. This option does not create a human task
 owner, send notifications or grant regular Sales users receipt access. It is a
 specification option only: no owner behavior, role or identity was changed. Any
 non-app owner still requires separate effective-access review before enabling.
+
+### Explicit receipt app and form target — operator binding required
+
+Trusted server configuration may include `receipt.appId` and `receipt.formId`
+**together**. Both must be nonzero canonical hexadecimal Dataverse GUIDs; a partial
+pair, braces, malformed values or URL/query text is rejected before transport.
+They are normalized to lowercase. Enquiry input cannot supply these settings.
+
+New lead/task descriptions share the same same-organization receipt URL with
+`appid` and the documented nested `extraqs=formid%3D<formId>` parameter. The app ID
+is the observed **AppModuleId**, not an Entra application/client ID. These routing
+settings change neither the canonical receipt/hash nor deterministic row IDs.
+Exact replay keeps the original lead/task/receipt rows and historical links.
+Absent settings preserve generic-link compatibility; this is **not** evidence
+that the human-readable receipt workflow is activation-ready. Runtime metadata
+readiness alone does not verify the chosen app, form, user access or native UI.
+
+Before operator activation, independently verify and record the published Sales
+Hub app ID, new receipt form ID, and inclusion of this NEW receipt table/form/view
+in that app. Select its intended form/view explicitly; add its table page with
+Show in navigation cleared to preserve existing navigation. Do not change
+unrelated app pages, existing lead/task forms, roles or record permissions.
+A URL cannot grant access; ordinary Sales-user access remains separately approved.
+
+Native acceptance must open the actual synthetic lead AND task links after
+choosing a different last-used app/form. Prove actual app/form/receipt identity,
+read-only fields, visible JSON fallback and first hidden-resource initialization
+on desktop/375px. The platform can fall back if the requested form is unavailable;
+a fallback is not success. Withhold activation on mismatch. No form-order-only or
+personalized-cache assumption satisfies this gate. Existing old links require a
+separately reviewed migration or admin replacement link; no automatic rewrite.
+
+Primary references: [URL parameters and nested form selection](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/open-forms-views-dialogs-reports-url),
+[form availability and remembered selection](https://learn.microsoft.com/en-us/power-apps/developer/model-driven-apps/troubleshoot-forms),
+[select specific app forms/views](https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/create-add-remove-forms-views-dashboards),
+[hide a new page from navigation](https://learn.microsoft.com/en-us/power-apps/maker/model-driven-apps/create-remove-pages).

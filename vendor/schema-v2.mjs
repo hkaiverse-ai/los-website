@@ -61,7 +61,12 @@ export function projection(input,ids,c){
  const e=input.enquiry;
  if([...Object.values(e).filter(value=>typeof value==='string'),...e.services].some(value=>!value.isWellFormed()))throw new ConnectorError('INVALID_ENQUIRY');
  if(e.email.length>100)throw new ConnectorError('EMAIL_TOO_LONG');
- const link=c.organizationOrigin+'/main.aspx?pagetype=entityrecord&etn='+c.receipt.logicalName+'&id='+ids.receipt;
+ const target=new URL('/main.aspx',c.organizationOrigin);
+ if(c.receipt.appId)target.searchParams.set('appid',c.receipt.appId);
+ target.searchParams.set('pagetype','entityrecord');target.searchParams.set('etn',c.receipt.logicalName);target.searchParams.set('id',ids.receipt);
+ // Documented nested formid; URLSearchParams encodes exactly one outer layer.
+ if(c.receipt.formId)target.searchParams.set('extraqs','formid='+c.receipt.formId);
+ const link=target.href;
  const suffix='\n\nSummary only. Full enquiry: '+link;
  const summary=[e.message,'Services: '+e.services.join(', '),'Enquiry type: '+e.type,'Country: '+e.country,'Source: '+e.source,'Page: '+e.page,'Timeline: '+e.timeline,'Business size: '+e.size].join('\n');
  return {lead:{name:display(e.name,50),topic:'Website enquiry '+input.requestId,email:e.email,company:display(e.org,100),phone:e.phone,description:prefix(summary,2000-suffix.length)+suffix},task:{subject:'Follow up website enquiry',description:'Review the complete enquiry and contact the prospect using their provided details.\nFull enquiry: '+link}};
