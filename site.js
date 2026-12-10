@@ -62,7 +62,7 @@
   }
   var navCss=document.createElement('link');navCss.rel='stylesheet';navCss.href='marketing-nav.css?v=3';document.head.appendChild(navCss);
 
-  var familyCss=document.createElement('link');familyCss.rel='stylesheet';familyCss.href='cohesive-home.css?v=2';document.head.appendChild(familyCss);
+  var familyCss=document.createElement('link');familyCss.rel='stylesheet';familyCss.href='cohesive-home.css?v=3';document.head.appendChild(familyCss);
   var head = document.getElementById('site-header');
   if (head) {
     head.outerHTML =
