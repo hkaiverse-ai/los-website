@@ -1,7 +1,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';import {createHash} from 'node:crypto';import path from 'node:path';import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('../',import.meta.url)),manifest=JSON.parse(await readFile(new URL('../public-manifest.json',import.meta.url),'utf8')),before=JSON.parse(await readFile(new URL('./fixtures/pre-branded-public-hashes.json',import.meta.url),'utf8'));
 const homepageBefore=JSON.parse(await readFile(new URL('./fixtures/pre-homepage-journeys-public-hashes.json',import.meta.url),'utf8'));
-const enquiryChanges={"contact.html": "5086af2fbd6bc0967bcaf5133793ea5062dcfc3226e7428d891619ce7cd680d8", "contact.js": "40b2b471451acd664135fad1ca216ab2c613e295359c97e841a90e11f6615f57"}; // Explicit reviewed enquiry-v2 public-byte changes only.
+const enquiryChanges={"contact.html": "cdbdf2081811358a3ac41872f3b8764ad9e7429e1264e4b5368e085ffc942a55", "contact.js": "4b626d111f712b6319eab145401f3a434e2d62ee0d9a00e281968ed2f143919d"}; // Explicit reviewed enquiry-v2 and email-draft public-byte changes only.
 const homepageChanges=new Set(['index.html','hospital-ai-receptionist.html','cohesive-home.css','cohesive-home.js','site.js','product-ux.js','product-ux.css','quantity-workspace.js','quantity.css']);
 const primary='https://aireceptionist.leanovaopexsolutions.com',previous='https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io',versions={'site.js':['47','49'],'account.js':['4','5'],'cohesive-home.js':['2','4'],'workspace-demo.js':['1','2']};
 const textAsset=name=>/\.(?:html|js|css|svg|xml|txt)$/.test(name);const hash=buffer=>createHash('sha256').update(buffer).digest('hex');

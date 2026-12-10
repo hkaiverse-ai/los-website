@@ -67,11 +67,20 @@
           <div class="field"><label for="phone">Phone <span class="opt">(optional)</span></label><input id="phone" type="tel" autocomplete="tel"></div>
 
           <input type="checkbox" name="botcheck" id="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
-          <div><button class="btn btn-gold" type="submit" id="submit-btn" disabled>Send message</button></div>
+          <div>
+            <button class="btn btn-gold" type="submit" id="submit-btn" disabled>Send message</button>
+            <button class="btn btn-gold" type="button" id="email-enquiry" hidden>Open email draft</button>
+          </div>
+          <p class="small muted" id="email-draft-note" role="status" hidden></p>
           <p class="err" id="send-err" role="alert" hidden></p>
           <p class="ok-note" id="send-ok" role="status" hidden></p>
           <p class="small muted">We use your details only to reply to this enquiry. See our <a class="link" href="privacy.html" style="font-size:inherit">Privacy Policy</a>.</p>
         </form>
+          <div class="field" id="email-draft-copy" hidden>
+            <label for="email-draft-text">Copy your full enquiry into your email</label>
+            <textarea id="email-draft-text" readonly spellcheck="false" rows="7"></textarea>
+            <a class="link" href="mailto:info@leanovaopexsolutions.com?subject=Leanova%20website%20enquiry">Open a blank email draft</a>
+          </div>
 
         <div class="panel done" id="result" tabindex="-1" hidden>
           <h3>Enquiry accepted for processing</h3>
@@ -110,6 +119,6 @@
 </main>
 <div id="site-footer"></div>
 <script src="site.js?v=49"></script>
-<script src="contact.js?v=schema-v2-33"></script>
+<script src="contact.js?v=email-draft-1"></script>
 </body>
 </html>

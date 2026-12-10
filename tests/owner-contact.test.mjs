@@ -74,3 +74,45 @@ test('overlong email stays visible with specific validation and no submission',a
 test('server email field rejection preserves every field and request reference without false acknowledgement',async()=>{const m=mount();await m.ready();m.fill();m.submit();const first=m.posts()[0];m.accept(first,{status:400,body:{error:{code:'EMAIL_TOO_LONG'}}});await flush();assert.equal(m.resets,0);assert.equal(m.get('email-err').hidden,false);assert.match(m.get('email-err').textContent,/100 characters/);assert.match(m.get('send-err').textContent,/still here/);assert.equal(m.get('msg').value,'Clearly synthetic enquiry. No message should leave this test.');m.submit();assert.equal(m.posts()[1].options.headers['X-Request-ID'],first.options.headers['X-Request-ID']);});
 
 test('email paste validation keeps the original address intact instead of HTML maxlength truncation',async()=>{const html=fs.readFileSync(new URL('../contact.html',import.meta.url),'utf8');const field=/<input\b[^>]*id="email"[^>]*>/.exec(html)[0];assert.doesNotMatch(field,/\bmaxlength=/i);const m=mount();await m.ready();m.fill();const pasted='contact.'+'long'.repeat(25)+'@company.test';m.get('email').value=pasted;m.submit();await flush();assert.equal(m.get('email').value,pasted);assert.equal(m.posts().length,0);assert.equal(m.get('email-err').hidden,false);assert.match(m.get('email-err').textContent,/100 characters/);});
+
+test('offline form lets visitors open a draft to the published inbox without POST or a success claim',async()=>{
+ const m=mount({search:'?solution=sales',hash:'#project'});
+ assert.equal(m.get('email-enquiry').hidden,true);
+ await m.ready(false);
+ assert.equal(m.get('submit-btn').hidden,true);
+ assert.equal(m.get('email-enquiry').hidden,false);
+ m.fill();m.get('msg').value='Need a callback & test of #2?\nUnicode: హైదరాబాద్';
+ m.get('timeline').value='Within a month';
+ m.click('email-enquiry');
+ const u=new URL(m.location.href);
+ assert.equal(u.protocol,'mailto:');
+ assert.equal(u.pathname,'info@leanovaopexsolutions.com');
+ assert.equal(u.searchParams.get('subject'),'Leanova project enquiry');
+ assert.match(u.searchParams.get('body'),/Need a callback & test of #2\?[\s\S]*హైదరాబాద్/);
+ assert.match(u.searchParams.get('body'),/Timeline: Within a month/);
+ assert.match(m.get('email-draft-note').textContent,/Review and send/);
+ assert.equal(m.get('email-draft-text').value,u.searchParams.get('body'));
+ assert.equal(m.get('result').hidden,true);
+ assert.equal(m.posts().length,0);
+ assert.equal(m.resets,0);
+});
+test('offline long message stays intact and copyable with no mail launch',async()=>{
+ const m=mount();await m.ready(false);m.fill();
+ const message='తెలుగు & scope\n'.repeat(200);m.get('msg').value=message;
+ m.click('email-enquiry');
+ assert.equal(m.location.href,undefined);
+ assert.equal(m.get('email-draft-copy').hidden,false);
+ assert.match(m.get('email-draft-note').textContent,/Nothing has been sent/);
+ assert.ok(m.get('email-draft-text').value.endsWith(message.trim()));
+ assert.equal(m.get('msg').value,message);
+ assert.equal(m.posts().length,0);
+});
+test('email draft cannot start while intake is ready or while no message is entered',async()=>{
+ const m=mount();await m.ready(false);m.click('email-enquiry');
+ assert.equal(m.get('msg-err').hidden,false);
+ assert.equal(m.location.href,undefined);
+ const n=mount();await n.ready(true);n.fill();n.click('email-enquiry');
+ assert.equal(n.get('email-enquiry').hidden,true);
+ assert.equal(n.location.href,undefined);
+ assert.equal(n.posts().length,0);
+});

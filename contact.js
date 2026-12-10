@@ -94,14 +94,57 @@
   function readiness(available) {
     onlineAvailable = available === true;
     $('submit-btn').disabled = !onlineAvailable;
+    $('submit-btn').hidden = !onlineAvailable;
+    $('email-enquiry').hidden = onlineAvailable;
+    if (onlineAvailable) {
+      $('email-draft-note').hidden = true;
+      $('email-draft-copy').hidden = true;
+      $('email-draft-text').value = '';
+    }
     $('contact-availability').textContent = onlineAvailable
       ? 'Online enquiries are available. You can also email, call or use WhatsApp.'
-      : 'The online form is currently unavailable. Please use email, phone or WhatsApp above to reach our team.';
+      : 'The online form is currently unavailable. Use the form to prepare an email draft, or contact us by email, phone or WhatsApp.';
   }
   fetch('/api/enquiries/status', {cache:'no-store', credentials:'same-origin'})
     .then(function(r) { if (!r.ok) throw new Error('STATUS_UNAVAILABLE'); return r.json(); })
     .then(function(v) { readiness(v && v.available === true); })
     .catch(function() { readiness(false); });
+  $('email-enquiry').addEventListener('click', function () {
+    if (onlineAvailable !== false || $('botcheck').checked) return;
+    var message = $('msg').value.trim();
+    if (bad($('msg'), 'msg-err', !message)) { $('msg').focus(); return; }
+    var lines = [
+      ['Name', $('name').value.trim()],
+      ['Reply email', $('email').value.trim()],
+      ['Organisation', $('org').value.trim()],
+      ['Country', $('country').value.trim()],
+      ['Phone', $('phone').value.trim()],
+      ['Topics', services().join(', ')]
+    ];
+    if (mode === 'project') lines.push(['Timeline', $('timeline').value], ['Organisation size', $('size').value]);
+    var details = lines.filter(function (row) { return row[1]; }).map(function (row) {
+      return row[0] + ': ' + row[1];
+    }).concat(['', message]).join('\r\n');
+    var note = $('email-draft-note'), copy = $('email-draft-copy'), copyText = $('email-draft-text');
+    var to = 'mailto:info@leanovaopexsolutions.com?subject=' +
+      (mode === 'project' ? 'Leanova%20project%20enquiry' : 'Leanova%20website%20enquiry') + '&body=';
+    var href = '';
+    try { href = to + encodeURIComponent(details); } catch (_) { /* Copy the details if URL encoding fails. */ }
+    note.hidden = false;
+    // Keep the complete details available rather than handing mobile mail apps
+    // an overlong URL or silently shortening a customer's enquiry.
+    if (!href || href.length > 1800) {
+      note.textContent = 'For a longer enquiry, copy the full text below and paste it into your email. Nothing has been sent.';
+      copy.hidden = false;
+      copyText.value = details;
+      copyText.focus();
+      return;
+    }
+    note.textContent = 'Review and send the draft in your email app. If it does not open, copy your enquiry below.';
+    copy.hidden = false;
+    copyText.value = details;
+    location.href = href;
+  });
   var sending = false;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
