@@ -1,0 +1,42 @@
+{
+  "status": "PROPOSED_ONLY_NOT_DEPLOYED_NOT_RUNTIME_CONFIGURATION",
+  "target": "Dedicated Leanova Sales only; actual organization/publisher/security IDs require separate review",
+  "table": {
+    "logicalName": "lnv_websiteenquiryreceipt",
+    "proposedEntitySetName": "lnv_websiteenquiryreceipts",
+    "proposedPrimaryIdAttribute": "lnv_websiteenquiryreceiptid",
+    "displayName": "Website enquiry receipt",
+    "ownership": "UserOwned (includes user/team ownership); default app-user owner for immutable own-row replay",
+    "primaryNameAttribute": "lnv_name"
+  },
+  "columns": [
+    {"semantic":"name","logicalName":"lnv_name","type":"String","maxLength":100},
+    {"semantic":"requestId","logicalName":"lnv_requestid","type":"String","maxLength":36},
+    {"semantic":"payloadSha256","logicalName":"lnv_payloadsha256","type":"String","maxLength":64},
+    {"semantic":"leadId","logicalName":"lnv_leadid","type":"String","maxLength":36},
+    {"semantic":"taskId","logicalName":"lnv_taskid","type":"String","maxLength":36},
+    {"semantic":"ownerId","logicalName":"lnv_intendedownerid","type":"String","maxLength":36},
+    {"semantic":"acceptedAt","logicalName":"lnv_acceptedat","type":"DateTime","format":"DateAndTime","dateTimeBehavior":"UserLocal"},
+    {"semantic":"dueAt","logicalName":"lnv_followupdueat","type":"DateTime","format":"DateAndTime","dateTimeBehavior":"UserLocal"},
+    {"semantic":"schema","logicalName":"lnv_enquiryschema","type":"String","maxLength":40},
+    {"semantic":"storageSchema","logicalName":"lnv_storageschema","type":"String","maxLength":40},
+    {"semantic":"projectionPolicy","logicalName":"lnv_projectionpolicy","type":"String","maxLength":40},
+    {"semantic":"payloadLength","logicalName":"lnv_payloadlength","type":"Integer","minValue":1,"maxValue":65536},
+    {"semantic":"fullPayloadJson","logicalName":"lnv_fullpayloadjson","type":"Memo","format":"Text","maxLength":65536}
+  ],
+  "columnCreation": "All listed custom columns must permit Create and support their specified values. No guessed entity-set/primary-ID treated as verified; read published metadata afterward.",
+  "humanView": "Add a read-only receipt form/view to Leanova Sales. Full accepted contact/message/services must be readable by intended Sales users; a memo hidden from them is insufficient. Server-generated lead/task links reference this form; actual app/row access remains unverified.",
+  "separateAdminActions": [
+    "Schema only: authorized administrator verifies publisher lnv and creates a NEW receipt table/columns in the chosen solution; do not reuse or modify unrelated cr8fe_clientenquiry855a.",
+    "Read back published typed metadata and join exact logical/entity-set/primary-ID names before any runtime connection enablement.",
+    "Prepare exact runtime role/membership proposal using verified owner/team/BU and actual assignment/association dependencies. Obtain separate action-time review before grants. No runtime System Administrator/customization/organization-wide writes.",
+    "Prove intended salesperson receipt access and labelled atomic synthetic acceptance before enabling the public connection."
+  ],
+  "runtimeRoleProposal": {
+    "receipt":"Basic Create+Read own receipts, no Write/Delete/Assign/Share; ownership audit column is not an ownership navigation binding.",
+    "leadTask":"Create; Read/Write/Assign dependencies for configured owner plus task Append/lead AppendTo for regarding. Exact narrow scopes/team membership and assignee AppendTo requirement remain UNRESOLVED; this spec grants nothing.",
+    "humanSales":"Explicit receipt-only read scope or separately reviewed sharing/ownership; not automatically provided by lead ownership.",
+    "never":"Do not broaden scope or disable ownership checks to make tests green."
+  },
+  "enablement": "DIRECT_DYNAMICS_ENABLED remains false until schema, actual metadata, owner/role and native synthetic acceptance have separate evidence. No fake production account/seed/login/connection values supplied."
+}

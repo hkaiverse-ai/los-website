@@ -20,7 +20,7 @@ COPY --from=reviewed-assets --chown=node:node /build/.public-runtime ./.public-r
 COPY --chown=node:node public-manifest.json package.json ./
 COPY --chown=node:node scripts/verify-public.mjs ./scripts/verify-public.mjs
 COPY --chown=node:node start.mjs public-server.mjs direct-service.mjs federated-identity.mjs ./
-COPY --chown=node:node vendor/connector.mjs vendor/transport.mjs ./vendor/
+COPY --chown=node:node vendor/connector.mjs vendor/transport.mjs vendor/schema-v2.mjs ./vendor/
 USER node
 EXPOSE 8080
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 CMD node -e "fetch('http://127.0.0.1:'+process.env.PORT+'/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"

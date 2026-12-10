@@ -13,6 +13,7 @@
 !vendor/
 !vendor/connector.mjs
 !vendor/transport.mjs
+!vendor/schema-v2.mjs
 !assets/
 !img/
 !about.html

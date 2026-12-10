@@ -1,0 +1,48 @@
+# Enquiry preservation and bounded Dynamics projections
+
+This is a local source correction. The proposed `lnv` table is not deployed;
+no application user, role, team, database, identity or connection was created.
+The unrelated existing client-enquiry table must not be overwritten or reused.
+
+New submissions require `storageSchema: leanova.receipt.v2`, explicit verified
+logical names/entity sets/primary IDs and the 13 receipt column mappings in the
+proposed schema. Runtime preflight authenticates the expected organization/app
+user, then reads only three table identities and seven typed attribute lists.
+It verifies actual String/Memo limits, create flags, required-level values,
+integer range and UTC-capable DateTime metadata. At most four metadata requests
+run concurrently, each clipped to one shared ten-second deadline; successful
+proof expires after60seconds. Public readiness uses its existing singleflight
+and positive/negative cache. Routine readiness never creates or reads customer
+rows. Native plugins, extra required columns, ownership and privileges still
+need real synthetic acceptance; metadata alone is not a full delivery signoff.
+
+Every new atomic changeset contains the complete accepted normalized enquiry in
+a plain-text JSON memo, its SHA256/UTF-16 length/storage version, a lead and a
+follow-up task. The complete memo is limited to65536UTF-16 code units and65536
+UTF-8 bytes before any write. Existing gateway normalization trims whitespace
+and sorts/deduplicates services; this is not a raw HTTP archive. All accepted
+contact fields and the original message are retained after that normalization.
+The name, company and message shown on the lead are explicitly labelled display
+summaries with a full-enquiry reference. Prefixing preserves Unicode characters.
+An email is never shortened: the visible form and gateway require100characters
+or fewer and return a field-specific error with the form contents retained.
+
+Receipt reconciliation selects only small proof fields, never the full memo.
+Exact direct-connector legacy receipt replay still happens before v2/new-email
+write checks, with no stock/lead/task updates and no invented full-payload proof.
+Legacy-only configuration cannot accept new writes. Its public form readiness
+stays false; no new public legacy-replay bypass was added because no existing
+receipt table was observed. Actual legacy migration would need separate review.
+
+The server generates a same-organization model-driven record URL. Adding a link
+does not grant access: the intended salesperson must be able to open a read-only
+receipt form that shows the full contact/enquiry content. Runtime own-receipt
+Create/Read and human receipt visibility are separate role decisions. Current
+lead/task owner assignment also needs the documented Read/Write/Assign and
+Append/AppendTo dependencies; actual team/BU scope remains unresolved and no
+privilege was granted here. Keep the public connection disabled until reviewed.
+
+Admin schema specification: `lnv-receipt-v2.proposed.json`. Microsoft primary
+references: [memo limits](https://learn.microsoft.com/en-us/dotnet/api/microsoft.xrm.sdk.metadata.memoattributemetadata.maxlength?view=dataverse-sdk-latest),
+[transactional changesets](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/webapi/execute-batch-operations-using-web-api),
+[assignment and association privilege dependencies](https://learn.microsoft.com/en-us/power-apps/developer/data-platform/security-access-rights).
