@@ -26,6 +26,11 @@ function validateConfig(value){
   const m=c[group];if(!identifier(m.entitySet)||!identifier(m.idField)||!object(m.fields)||new Set(Object.values(m.fields)).size!==Object.values(m.fields).length||Object.values(m.fields).some(x=>!identifier(x))||Object.values(m.fields).includes(m.idField))fail('INVALID_METADATA_MAPPING');
  }
  if(new Set(['receipt','lead','task'].map(k=>c[k].entitySet)).size!==3)fail('INVALID_METADATA_MAPPING');
+ // Optional operator-owned target pair; never derived from enquiry input.
+ if(Object.hasOwn(c.receipt,'appId')||Object.hasOwn(c.receipt,'formId')){
+  if(!guid(c.receipt.appId)||!guid(c.receipt.formId))fail('INVALID_RECEIPT_FORM_TARGET');
+  c.receipt.appId=c.receipt.appId.toLowerCase();c.receipt.formId=c.receipt.formId.toLowerCase();
+ }
  const required={receipt:['name','requestId','payloadSha256','leadId','taskId','ownerId','acceptedAt','dueAt','schema'],lead:['name','topic','email','company','phone','description'],task:['subject','description','dueAt']};
  for(const [group,keys]of Object.entries(required))if(keys.some(k=>!identifier(c[group].fields[k])))fail('INVALID_METADATA_MAPPING');
  if(!identifier(c.owner.entitySet)||!guid(c.owner.id)||c.owner.verifiedActive!==true||!identifier(c.lead.ownerNavigation)||!identifier(c.task.ownerNavigation)||!identifier(c.task.regardingLeadNavigation)||new Set([c.task.ownerNavigation,c.task.regardingLeadNavigation]).size!==2)fail('OWNER_OR_NAVIGATION_NOT_VERIFIED');
