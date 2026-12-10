@@ -64,3 +64,21 @@ test('work comes before extra guidance without changing Store or Sales actions',
  assert.ok(sales.indexOf('aria-label="Enquiry worklist"')<sales.indexOf('aria-label="Guided sample quote follow-up"'));
  assert.match(sales,/data-action="assignmentFocus"/);
 });
+
+test('accepted and delivered samples retain their Sales link and show the actual state',()=>{
+ const staff=mount('sales');
+ staff.submit('assignment','ENQ-102',{owner:'Priya Shah',due:'2026-12-10T10:00',next:'Review material'});
+ for(let i=0;i<3;i++)staff.click('progress','ENQ-102');
+ const customer=mount('store',staff.storage,'?request=ENQ-102');
+ customer.click('accept','ENQ-102');
+ assert.match(customer.app.innerHTML,/Quotation accepted/);
+ assert.match(customer.app.innerHTML,/sales.html\?sample=ENQ-102/);
+ const ops=mount('sales',staff.storage,'?sample=ENQ-102');
+ ops.click('progress','ENQ-102');
+ const order=ops.state().state.orders[0].id;
+ ops.click('orderDispatch',order);ops.click('deliver',order);
+ const delivered=mount('store',staff.storage,'?request=ENQ-102');
+ assert.match(delivered.app.innerHTML,/Sample delivery marked complete/);
+ assert.doesNotMatch(delivered.app.innerHTML,/team must check stock and capture the order separately/);
+ assert.match(delivered.app.innerHTML,/sales.html\?sample=ENQ-102/);
+});
