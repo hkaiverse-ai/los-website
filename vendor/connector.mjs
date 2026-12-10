@@ -3,6 +3,9 @@ export class ConnectorError extends Error {
  constructor(code,{retryable=false,uncertain=false}={}){super(code);this.name='ConnectorError';this.code=code;this.retryable=retryable;this.uncertain=uncertain;}
 }
 const fail=(code,options)=>{throw new ConnectorError(code,options);};
+// Dataverse permits named organizations as well as generated org-prefixed names.
+export const validDataverseHostname=hostname=>typeof hostname==='string'&&/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.crm\d*\.dynamics\.com$/.test(hostname);
+
 const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const identifier=v=>typeof v==='string'&&/^[A-Za-z_][A-Za-z0-9_]{0,100}$/.test(v);
@@ -12,7 +15,7 @@ function stableId(namespace,name){const hash=crypto.createHash('sha1').update(Bu
 function validateConfig(value){
  if(!object(value)||value.metadataVerified!==true||!uuid.test(value.namespaceId??''))fail('CONNECTION_NOT_VERIFIED');
  const c=structuredClone(value);let org;try{org=new URL(c.organizationOrigin);}catch{fail('INVALID_ORGANIZATION');}
- if(org.protocol!=='https:'||org.username||org.password||org.search||org.hash||org.pathname!=='/'||org.port||!/^org[a-z0-9]+\.crm\d*\.dynamics\.com$/.test(org.hostname))fail('INVALID_ORGANIZATION');
+ if(org.protocol!=='https:'||org.username||org.password||org.search||org.hash||org.pathname!=='/'||org.port||!validDataverseHostname(org.hostname))fail('INVALID_ORGANIZATION');
  c.organizationOrigin=org.origin;
  for(const group of ['receipt','lead','task','owner'])if(!object(c[group]))fail('INVALID_METADATA_MAPPING');
  for(const group of ['receipt','lead','task']){

@@ -1,8 +1,8 @@
-import {ConnectorError} from './connector.mjs';
+import {ConnectorError,validDataverseHostname} from './connector.mjs';
 // Explicit activation only. Tests inject a fetch double; imports and default construction never fetch.
 export function createRestrictedFetchTransport({organizationOrigin,fetchImpl,allowNetwork=false}={}){
  let origin;try{origin=new URL(organizationOrigin);}catch{throw new ConnectorError('INVALID_ORGANIZATION');}
- if(origin.origin!==organizationOrigin||origin.protocol!=='https:'||!/^org[a-z0-9]+\.crm\d*\.dynamics\.com$/.test(origin.hostname))throw new ConnectorError('INVALID_ORGANIZATION');
+ if(origin.origin!==organizationOrigin||origin.protocol!=='https:'||origin.port||!validDataverseHostname(origin.hostname))throw new ConnectorError('INVALID_ORGANIZATION');
  if(fetchImpl===undefined){if(allowNetwork!==true)throw new ConnectorError('NETWORK_DISABLED');fetchImpl=globalThis.fetch;}
  if(typeof fetchImpl!=='function')throw new ConnectorError('INVALID_TRANSPORT');
  return async request=>{
