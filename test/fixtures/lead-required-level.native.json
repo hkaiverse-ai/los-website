@@ -1,0 +1,49 @@
+{
+  "value": [
+    {
+      "LogicalName": "companyname",
+      "AttributeType": "String",
+      "IsValidForCreate": true,
+      "RequiredLevel": {
+        "Value": "Recommended"
+      },
+      "MaxLength": 100
+    },
+    {
+      "LogicalName": "emailaddress1",
+      "AttributeType": "String",
+      "IsValidForCreate": true,
+      "RequiredLevel": {
+        "Value": "None"
+      },
+      "MaxLength": 100
+    },
+    {
+      "LogicalName": "lastname",
+      "AttributeType": "String",
+      "IsValidForCreate": true,
+      "RequiredLevel": {
+        "Value": "ApplicationRequired"
+      },
+      "MaxLength": 50
+    },
+    {
+      "LogicalName": "subject",
+      "AttributeType": "String",
+      "IsValidForCreate": true,
+      "RequiredLevel": {
+        "Value": "ApplicationRequired"
+      },
+      "MaxLength": 300
+    },
+    {
+      "LogicalName": "telephone1",
+      "AttributeType": "String",
+      "IsValidForCreate": true,
+      "RequiredLevel": {
+        "Value": "None"
+      },
+      "MaxLength": 50
+    }
+  ]
+}
