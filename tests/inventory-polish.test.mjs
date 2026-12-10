@@ -21,3 +21,15 @@ test('guided receipt opens the accessible branch view without adding pending sto
   assert.match(h.app.innerHTML,/56 sheets on hand/);
   assert.doesNotMatch(h.app.innerHTML,/8 more are waiting for approval/);
 });
+
+test('branch reviews receipts but the Godown manager creates them in the demo',()=>{
+ const h=harness();
+ h.changeRole('branch');
+ assert.doesNotMatch(h.app.innerHTML,/data-action="newReceipt"/);
+ assert.match(h.app.innerHTML,/data-action="approveInward" data-id="IN-101"/);
+ h.click('newReceipt');
+ assert.doesNotMatch(h.app.innerHTML,/data-form="inward"/);
+ h.changeRole('godown');
+ assert.match(h.app.innerHTML,/data-action="newReceipt"/);
+ assert.doesNotMatch(h.app.innerHTML,/data-action="approveInward"/);
+});

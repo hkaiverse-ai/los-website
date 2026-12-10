@@ -57,3 +57,24 @@ test('distributor offer retains the known channel all the way into contextual en
  assert.equal(links['[data-distributor-offer]'],'inventory-for-distributors.html?utm_source=linkedin');
  assert.equal(links['[data-inventory-enquiry]'],'contact.html?solution=inventory&utm_source=linkedin#project');
 });
+
+test('Leanova leads with the company offer before any product examples',()=>{
+  const order=['id="ch-heading"','id="how-we-help"','id="catalogue"','id="ai-receptionist"','id="solutions"','id="more-services"'];
+  const positions=order.map(marker=>home.indexOf(marker));
+  assert.ok(positions.every((n,i)=>n>=0&&(!i||n>positions[i-1])));
+  assert.match(home,/<details class="ch-catalogue-detail" id="solution-catalogue"><summary>/);
+  assert.match(home,/Try the stock approval demo/);
+  assert.match(home,/These demos don’t send requests, create orders or change real stock/);
+});
+
+test('cloud hosting has a real scoped service path without live-partnership claims',()=>{
+  const hero=home.slice(home.indexOf('<section class="ch-hero"'),home.indexOf('<section class="ch-how"'));
+  assert.match(hero,/href="services.html#cloud">Enterprise cloud hosting/);
+  assert.match(hero,/href="https:\/\/aireceptionist\.leanovaopexsolutions\.com\/">Open AI receptionist/);
+  assert.match(home,/US-based cloud specialists collaborate with our India engineering team/);
+  const cloud=read('services.html').match(/<article class="card svc" id="cloud"[\s\S]*?<\/article>/)?.[0]??'';
+  assert.match(cloud,/Private networking and staff access/);
+  assert.match(cloud,/Monitoring, backups and recovery checks/);
+  assert.match(cloud,/agree support hours, access, recovery targets and responsibilities/);
+  assert.doesNotMatch(home+cloud,/Microsoft[- ]certified partner|guaranteed uptime/i);
+});

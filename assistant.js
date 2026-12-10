@@ -23,6 +23,10 @@
   var KB = [
     'Leanova Opex Solutions Private Limited, Hyderabad, India: an operational excellence and technology company. One team for automation & AI, websites & software, and operations & people improvement. Principle: process first, technology second; never automate a broken process; people stay in control (important steps wait for a person to approve).',
     'Founder: Vijay Sekhar Danaboyina, Founder and Director. 30+ years in Lean, Six Sigma, Industrial Engineering and Operational Excellence across 6 manufacturing organisations. Lean Six Sigma Master Black Belt / Black Belt, ISO 9001/14001/45001 Lead Auditor, MSME ZED Consultant, IATF 16949 Internal Auditor, M.Tech Industrial Engineering & Management. Page: founder.html',
+    "Leanova helps businesses improve how work gets done with Lean consulting, automate repetitive steps, build websites and custom business software, and host enterprise applications on Azure. We start with the process and agree the scope before work begins.",
+    "Leanova can host new or existing enterprise applications on Microsoft Azure, sized for normal demand and able to scale as usage grows. If agreed, we can set up private access for internal applications and separate public and private traffic. We scope access, monitoring and ongoing support for each project. Page: services.html#cloud",
+    "Leanova can design and build AI agents and workflows using Microsoft Foundry and Azure. Our U.S. cloud expertise and India engineering team work together on design and delivery. We agree what the agent can access, who approves important actions, and what must be tested before launch. Leanova is independent and does not claim Microsoft partner status. Page: ai-agents-microsoft-foundry.html",
+    "The Leanova AI receptionist can answer approved questions over web voice and chat and collect a request for your team to review. Your team confirms appointments. Phone lines, calendars and WhatsApp are scoped and tested separately. For clinics, use routine questions only: no medical advice, patient information or emergency handling. Page: hospital-ai-receptionist.html",
     'Automation & AI services (services.html#automation): workflow & business process automation (approvals, reminders, hand-offs); CRM systems & integrations; document processing (data from invoices, forms, PDFs, checked against records, exceptions flagged to a person); dashboards & reporting; AI agents & assistants (chat and voice, support reply drafting, knowledge assistants for your documents); AI-enabled operations (demand/downtime forecasting, quality prediction).',
     'Websites & software (services.html#websites): website development, website maintenance & support, custom business software, online payments & bookings, cloud setup & hosting, AI-generated video (explainer, training, marketing clips).',
     'Operations & people (services.html#operations): digital transformation, Lean transformation, operational excellence, productivity improvement, quality excellence, training & capability development. Tools: VSM, 5S, Kaizen, Kanban, TPM, SMED, OEE, line balancing, Six Sigma DMAIC, SPC, Poka-Yoke, root cause analysis.',
@@ -36,6 +40,7 @@
   var RULES = 'You are the website assistant for Leanova Opex Solutions. Answer visitor questions using ONLY the facts below. ' +
     'Tone: practical, plain and credible, like someone who understands factory and business operations. No hype, no jargon, no emojis. ' +
     'Keep answers under 110 words. Never invent prices, timelines, client names or results; never promise outcomes. ' +
+    "Do not claim Microsoft partnership, existing private access, a deployed Foundry integration, live telephone routing, or bookings unless verified for the specific project. Never request patient details or provide medical advice. Urgent care and emergency calls are outside scope. " +
     'If you do not know, say so and suggest talking to the team. For anything about a specific project, invite them to the contact page. ' +
     'If the question is unrelated to Leanova or business operations, politely steer back. ' +
     'Write plain text (short "- " bullets are fine). At the very end you may add up to two lines in the exact form "LINK: page.html#anchor | Label" pointing to the most useful pages from the facts.';
@@ -60,7 +65,7 @@
     { p: ['what is leanova', 'about (leanova|you|your company)', 'who are you', 'tell me about (leanova|yourselves|your company)', 'what do you do'],
       a: 'Leanova Opex Solutions is an operational excellence and technology company in Hyderabad. One team fixes how the work flows, takes repetitive steps off your people with automation and AI, and builds the websites and software that keep it running. Process first, technology second.', l: [['about.html', 'About us'], ['services.html', 'Our services']] },
     { p: ['services', 'what (do you|can you) (offer|do)', 'help (us )?with', 'offerings?', 'solutions'],
-      a: 'One team covers three areas:\n- Automation & AI: workflows, CRM, document processing, dashboards, AI agents\n- Websites & software: websites, maintenance, custom software, payments, hosting, AI video\n- Operations & people: Lean, quality, productivity and training\nYou can start with one service and add others as you grow.', l: [['services.html', 'See all services']] },
+      a: "Leanova helps businesses improve how work gets done with Lean consulting, automate repetitive steps, build websites and custom business software, and host enterprise applications on Azure. We start with the process and agree the scope before work begins.", l: [['services.html', 'See all services'], ['services.html#cloud', 'Enterprise Azure hosting']] },
     { p: ['paperwork', 'paper', 'documents?', 'invoices?', 'pdfs?', 'forms', 'data entry', 'retyp\\w*'],
       a: 'We read details from invoices, forms and PDFs, check them against your orders and records, and flag exceptions to a person instead of guessing. We fix the process first, then automate what repeats.', l: [['services.html#automation', 'Document processing']] },
     { p: ['automat\\w*', 'workflows?', 'repetitive', 'manual work', 'approvals?', 'reminders?', 'rpa'],
@@ -109,8 +114,17 @@
       a: 'Email ' + EMAIL + ' or call/WhatsApp ' + PHONE + '. We usually reply within one working day. You can also use the form on our contact page.', l: [['contact.html#experts', 'Talk to our experts']] }
   ];
   var FAQ_RX = FAQ.map(function (f) { return f.p.map(function (x) { return new RegExp('(^|[^a-z0-9])(' + x + ')(?![a-z0-9])', 'i'); }); });
+  var PUBLIC_SERVICE_FAQ = {
+    overview: { text: "Leanova helps businesses improve how work gets done with Lean consulting, automate repetitive steps, build websites and custom business software, and host enterprise applications on Azure. We start with the process and agree the scope before work begins.", links: [['services.html', 'Our services'], ['services.html#cloud', 'Enterprise Azure hosting']] },
+    hosting: { text: "Leanova can host new or existing enterprise applications on Microsoft Azure, sized for normal demand and able to scale as usage grows. If agreed, we can set up private access for internal applications and separate public and private traffic. We scope access, monitoring and ongoing support for each project.", links: [['services.html#cloud', 'Enterprise Azure hosting'], ['contact.html#project', 'Discuss your project']] },
+    foundry: { text: "Leanova can design and build AI agents and workflows using Microsoft Foundry and Azure. Our U.S. cloud expertise and India engineering team work together on design and delivery. We agree what the agent can access, who approves important actions, and what must be tested before launch. Leanova is independent and does not claim Microsoft partner status.", links: [['ai-agents-microsoft-foundry.html', 'AI agents on Azure and Microsoft Foundry'], ['contact.html#project', 'Discuss your project']] },
+    reception: { text: "The Leanova AI receptionist can answer approved questions over web voice and chat and collect a request for your team to review. Your team confirms appointments. Phone lines, calendars and WhatsApp are scoped and tested separately. For clinics, use routine questions only: no medical advice, patient information or emergency handling.", links: [['hospital-ai-receptionist.html', 'Receptionist workflow']] },
+    clinic: { text: "This assistant can explain Leanova’s front-desk service, but does not accept patient details, give medical advice, or handle urgent requests. Contact your clinic directly for appointments or care. If it’s an emergency, contact your local emergency services.", links: [] }
+  };
   function faqAnswer(q) {
     var s = ' ' + String(q).toLowerCase().replace(/[’']/g, '').replace(/leanova opex( solutions)?/g, 'leanova') + ' ';
+    if (/\b(?:my (?:symptoms?|diagnosis|prescription)|patient (?:details|records?|data|information)|medical advice|urgent care|medical emergency|(?:book|cancel|reschedule|confirm) (?:my |an? )?(?:hospital |clinic |doctors? )?appointment)\b/.test(s)
+      && !/\b(?:receptionist|leanova (?:service|offer)|front desk)\b/.test(s)) return PUBLIC_SERVICE_FAQ.clinic;
     var diagnostic = /order[-– ]to[-– ]delivery|\bdiagnostic\b/.test(s);
     var discovery = /discovery call|(?:book|request|arrange|schedule) (?:a |an )?(?:call|meeting|consultation)/.test(s);
     var pricing = /\b(?:pricing|price|cost|fees?|quote|budget|ballpark|economics|margin|rate card)\b|how much/.test(s);
@@ -123,6 +137,11 @@
         ? [['order-to-delivery-diagnostic.html', 'See the diagnostic'], [project, 'Request a discovery call']]
         : [[project, 'Request a discovery call']] };
     }
+    if (/\b(?:foundry|microsoft partner(?:ship)?)\b|\b(?:u\.?s\.?|usa|united states)\b.*\b(?:india|engineer\w*|cloud|azure)\b|\bindia\b.*\b(?:u\.?s\.?|usa|united states)\b/.test(s)) return PUBLIC_SERVICE_FAQ.foundry;
+    if (/\b(?:azure|enterprise host\w*|managed host\w*|cloud host\w*|private (?:access|network\w*)|host (?:our |my |an |the )?(?:applications?|apps?))\b/.test(s)) return PUBLIC_SERVICE_FAQ.hosting;
+    if (/\b(?:ai receptionist|receptionists?|(?:hospital|clinic) front desk|web voice)\b|\b(?:hospital|clinic)\b.{0,48}\bappointments?\b|\bappointments?\b.{0,48}\b(?:hospital|clinic)\b/.test(s)) return PUBLIC_SERVICE_FAQ.reception;
+    if (/\b(?:what (?:can|do) you (?:offer|do)|what does leanova (?:offer|do)|what is leanova|about leanova|tell me about leanova|who are you|do you offer (?:lean|automation|consulting))\b/.test(s)
+    ) return PUBLIC_SERVICE_FAQ.overview;
     var best = -1, score = 0;
     FAQ_RX.forEach(function (rxs, i) {
       var n = 0;
@@ -275,7 +294,7 @@
   }
   form.addEventListener('submit', function (e) { e.preventDefault(); ask(inp.value); });
 
-  renderBot(bubble('bot'), 'Ask what the Order-to-Delivery Diagnostic includes, how we scope a project, or how to reach our team.');
+  renderBot(bubble('bot'), 'Ask about Lean consulting, automation, software, enterprise Azure hosting, or our AI receptionist.');
   ['What does the diagnostic include?', 'How is pricing handled?', 'How do I request a discovery call?'].forEach(function (question) {
     var button = document.createElement('button');
     button.type = 'button';
