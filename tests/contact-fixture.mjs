@@ -12,7 +12,7 @@ function attrs(tag){const out={};for(const m of tag.matchAll(/([\w-]+)(?:\s*=\s*
 function deferred(){let resolve,reject;const promise=new Promise((a,b)=>{resolve=a;reject=b});return{promise,resolve,reject};}
 const response=(status,body,{invalidJson=false}={})=>({status,ok:status>=200&&status<300,json:()=>invalidJson?Promise.reject(new Error('synthetic invalid JSON')):Promise.resolve(body)});
 const flush=async()=>{await new Promise(r=>setImmediate(r));await new Promise(r=>setImmediate(r));};
-function mount({search='',hash='',referrer='',observeAbort=true,transport}={}){
+function mount({search='',hash='',referrer='',hostname='leanovaopexsolutions.com',observeAbort=true,transport}={}){
  const nodes=new Map(),fields=[],listeners={},requests=[],timers=new Map(),status=deferred();let active=null,uuid=0,timerId=0,resetCount=0;
  class Element{
   constructor(tag='div',properties={}){this.tagName=tag.toUpperCase();Object.assign(this,{id:'',name:'',type:'',value:'',defaultValue:'',checked:false,defaultChecked:false,hidden:false,disabled:false,textContent:'',placeholder:'',attributes:{},events:{},children:[]},properties);}
@@ -38,7 +38,7 @@ function mount({search='',hash='',referrer='',observeAbort=true,transport}={}){
   const a=attrs(match[2]),id=a.id||'fixture-field-'+fields.length;const e=nodes.get(id)||new Element(match[1],{id});Object.assign(e,{tagName:match[1].toUpperCase(),name:a.name||'',type:a.type||'',value:a.value||'',defaultValue:a.value||'',checked:Object.hasOwn(a,'checked'),defaultChecked:Object.hasOwn(a,'checked')});nodes.set(id,e);fields.push(e);
  }
  const heading=new Element('h3'),copy=new Element('p'),more=new Element('details');const document={referrer,getElementById:id=>nodes.get(id)||null,createElement:tag=>new Element(tag)};
- const location={pathname:'/contact.html',search,hash};
+ const location={pathname:'/contact.html',search,hash,hostname};
  function fetchFixture(url,options={}){
   const request={url,options};requests.push(request);if(transport)return transport(url,options);
   if(url==='/api/enquiries/status')return status.promise;

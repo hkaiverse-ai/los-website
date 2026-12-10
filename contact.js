@@ -1,5 +1,6 @@
 (function () {
   var ENDPOINT = '/api/enquiries';
+  var HOSTED_FORM = 'https://sales.leanovaopexsolutions.com/contact.html';
   /* Source is a channel hint, not verified attribution. Never copy free-form campaign values. */
   function leadSource() {
     var source = new URLSearchParams(location.search).get('utm_source');
@@ -39,6 +40,15 @@
     $('enquiry-topic').textContent = 'Your starting point: ' + context[0];
     $('enquiry-topic').hidden = false;
   }
+  function updateHostedEnquiryLink() {
+    var link = $('hosted-enquiry-link');
+    if (!link) return;
+    // Carry only existing, bounded topic/mode choices. Never copy form fields,
+    // campaign values, return URLs or arbitrary query/fragment content.
+    var href = HOSTED_FORM + (context ? '?solution=' + encodeURIComponent(solution) : '');
+    if (['#experts', '#project', '#review', '#asf'].includes(location.hash)) href += location.hash;
+    link.href = href;
+  }
   var mode = 'experts';
   var btnLabel = { experts: 'Send message', project: 'Send project enquiry' };
 
@@ -69,7 +79,7 @@
     if (h === 'review') { setMode('project'); showForm(); var ca = $('svc-agents'); if (ca) { ca.checked = true; $('svc-choose').checked = false; } if (!$('msg').value) $('msg').value = 'I would like to book the one-week agent readiness review. The agent or pilot we want reviewed: '; }
     if (h === 'asf') { setMode('project'); showForm(); var cb = $('svc-asf'); if (cb) { cb.checked = true; $('svc-choose').checked = false; var more = cb.closest('details'); if (more) more.open = true; } if (!$('msg').value) $('msg').value = 'I would like pilot access to the ASF Analysis Workspace. Our company and what we want to analyse: '; }
   }
-  window.addEventListener('hashchange', fromHash);
+  window.addEventListener('hashchange', function () { fromHash(); updateHostedEnquiryLink(); });
   setMode('experts');
   fromHash();
 
@@ -100,6 +110,11 @@
     $('submit-btn').disabled = !onlineAvailable;
     $('submit-btn').hidden = !onlineAvailable;
     $('email-enquiry').hidden = onlineAvailable;
+    var hosted = $('hosted-enquiry');
+    var mainFallback = !onlineAvailable && hosted &&
+      ['leanovaopexsolutions.com', 'www.leanovaopexsolutions.com'].includes(location.hostname);
+    if (hosted) hosted.hidden = !mainFallback;
+    updateHostedEnquiryLink();
     if (onlineAvailable) {
       $('email-draft-note').hidden = true;
       $('email-draft-copy').hidden = true;
@@ -107,7 +122,9 @@
     }
     $('contact-availability').textContent = onlineAvailable
       ? 'Online enquiries are available. You can also email, call or use WhatsApp.'
-      : 'The online form is currently unavailable. Use the form to prepare an email draft, or contact us by email, phone or WhatsApp.';
+      : mainFallback
+        ? 'The online form on this page is currently unavailable. Open our online form on the sales site, prepare an email draft here, or contact us by email, phone or WhatsApp.'
+        : 'The online form is currently unavailable. Use the form to prepare an email draft, or contact us by email, phone or WhatsApp.';
   }
   fetch('/api/enquiries/status', {cache:'no-store', credentials:'same-origin'})
     .then(function(r) { if (!r.ok) throw new Error('STATUS_UNAVAILABLE'); return r.json(); })
