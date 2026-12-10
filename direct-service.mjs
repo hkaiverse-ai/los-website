@@ -18,7 +18,9 @@ export function createDirectService({enabled=false,config,expectedApplicationUse
     if(who.UserId?.toLowerCase()!==expectedApplicationUserId.toLowerCase()||who.OrganizationId?.toLowerCase()!==expectedOrganizationId.toLowerCase())throw new ConnectorError('PREFLIGHT_IDENTITY_MISMATCH');
     await connector.verifyMetadata();
     const m=connector.config.receipt;
-    const projection=json(await connector.request('GET',`${m.entitySet}?$select=${m.idField}&$top=0`));
+    // A contradictory ID filter probes read access without selecting any row.
+    const filter=encodeURIComponent(`${m.idField} eq 00000000-0000-0000-0000-000000000000 and ${m.idField} ne 00000000-0000-0000-0000-000000000000`);
+    const projection=json(await connector.request('GET',`${m.entitySet}?$select=${m.idField}&$filter=${filter}&$top=1`));
     if(!projection||!Array.isArray(projection.value)||projection.value.length!==0)throw new ConnectorError('PREFLIGHT_PROJECTION_INVALID');
     available=true;
    }catch{/* Public readiness reveals only availability, never identities or raw errors. */}
