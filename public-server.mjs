@@ -51,7 +51,8 @@ function contactReceiver({service,now}){
   const ip=createHash('sha256').update(salt).update(req.socket.remoteAddress||'unknown').digest('hex');const rate=rates.get(ip)??{count:0,until:time+WINDOW};
   if(rate.count>=8||globalCount>=60||rates.size>=4096)return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
   rate.count++;rates.set(ip,rate);globalCount++;
-  let payload;try{payload=contactPayload(await readContact(req))}catch(e){return fail(e.message==='TOO_LARGE'?413:e.message==='TIMEOUT'?408:400,e.message==='TOO_LARGE'?'TOO_LARGE':e.message==='TIMEOUT'?'REQUEST_TIMEOUT':'INVALID_BODY','Check your entry and try again.');}
+  let rawPayload,payload;try{rawPayload=await readContact(req);payload=contactPayload(rawPayload)}catch(e){return fail(e.message==='TOO_LARGE'?413:e.message==='TIMEOUT'?408:400,e.message==='TOO_LARGE'?'TOO_LARGE':e.message==='TIMEOUT'?'REQUEST_TIMEOUT':'INVALID_BODY','Check your entry and try again.');}
+  if(typeof rawPayload?.email==='string'&&rawPayload.email.trim().length>100)return fail(400,'EMAIL_TOO_LONG','Use an email address of 100 characters or fewer. Your details are still in the form.');
   if(!payload)return fail(400,'INVALID_ENQUIRY','Check your name, email, service and message.');
   if(!await service.available())return fail(503,'CONTACT_UNAVAILABLE','Online enquiries are not connected. Please email info@leanovaopexsolutions.com or call +91 94918 87419.');
   const pending=requestId.toLowerCase();

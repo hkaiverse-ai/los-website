@@ -114,7 +114,8 @@
     check(form.querySelector('input[name=service]'), 'services-err', !services().length);
     check($('msg'), 'msg-err', !$('msg').value.trim());
     check($('name'), 'name-err', !$('name').value.trim());
-    check($('email'), 'email-err', !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim()));
+    $('email-err').textContent = $('email').value.trim().length>100 ? 'Use an email address of 100 characters or fewer.' : 'Enter a valid email address, like name@company.com.';
+    check($('email'), 'email-err', $('email').value.trim().length>100 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($('email').value.trim()));
     if (any) { first.focus(); return; }
 
     var name = $('name').value.trim(), email = $('email').value.trim(), org = $('org').value.trim();
@@ -151,6 +152,7 @@
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (res) {
+        if(r.status===400&&res&&res.error&&res.error.code==='EMAIL_TOO_LONG'){var emailError=new Error('EMAIL_TOO_LONG');throw emailError;}
         if(r.status!==202||!res||res.status!=='accepted'||res.requestId!==requestId)throw new Error('ACCEPTANCE_UNCONFIRMED');
         return res;
       });
@@ -172,6 +174,7 @@
       $('result').focus();
     }).catch(function (err) {
 
+      if(err&&err.message==='EMAIL_TOO_LONG'){$('email-err').textContent='Use an email address of 100 characters or fewer.';bad($('email'),'email-err',true);$('email').focus();sendError('Your email address is too long. Your details are still here. Please check the highlighted field.');return;}
       var timedOut = err && err.name === 'AbortError';
       sendError(timedOut
         ? 'Acceptance could not be confirmed. Your details are still here. Retry the same request, or email info@leanovaopexsolutions.com.'

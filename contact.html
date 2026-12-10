@@ -58,7 +58,7 @@
 
           <div class="two">
             <div class="field"><label for="name">Your name</label><input id="name" autocomplete="name"><span class="err" id="name-err" hidden>Enter your name.</span></div>
-            <div class="field"><label for="email">Work email</label><input id="email" type="email" autocomplete="email"><span class="err" id="email-err" hidden>Enter a valid email address, like name@company.com.</span></div>
+            <div class="field"><label for="email">Work email</label><input id="email" type="email" autocomplete="email" aria-describedby="email-err"><span class="err" id="email-err" hidden>Enter a valid email address, up to 100 characters.</span></div>
           </div>
           <div class="two">
             <div class="field"><label for="org">Organisation <span class="opt">(optional)</span></label><input id="org" autocomplete="organization"></div>
@@ -110,6 +110,6 @@
 </main>
 <div id="site-footer"></div>
 <script src="site.js?v=49"></script>
-<script src="contact.js?v=33"></script>
+<script src="contact.js?v=schema-v2-33"></script>
 </body>
 </html>

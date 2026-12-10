@@ -15,6 +15,7 @@ export function createDirectService({enabled=false,config,expectedApplicationUse
    try{
     const who=json(await connector.request('GET','WhoAmI'));
     if(who.UserId?.toLowerCase()!==expectedApplicationUserId.toLowerCase()||who.OrganizationId?.toLowerCase()!==expectedOrganizationId.toLowerCase())throw new ConnectorError('PREFLIGHT_IDENTITY_MISMATCH');
+    await connector.verifyMetadata();
     const m=connector.config.receipt;
     const projection=json(await connector.request('GET',`${m.entitySet}?$select=${m.idField}&$top=0`));
     if(!projection||!Array.isArray(projection.value)||projection.value.length!==0)throw new ConnectorError('PREFLIGHT_PROJECTION_INVALID');
