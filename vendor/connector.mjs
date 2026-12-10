@@ -15,6 +15,15 @@ export function createEnquiryOperation({signal,clock=()=>performance.now()}={}){
   close(){clearTimeout(timer);signal?.removeEventListener('abort',abort);}};
 }
 function requireTime(operation,minimum=0){if(operation&&(operation.signal.aborted||operation.remaining()<=minimum))fail('CONNECTION_TIMEOUT',{retryable:true});}
+// A caller may stop waiting without cancelling coalesced metadata work for others.
+async function awaitOperation(work,operation){
+ if(!operation)return work;
+ requireTime(operation);let timer,abort;
+ try{
+  const cancelled=new Promise((_,reject)=>{abort=()=>reject(new ConnectorError('CONNECTION_TIMEOUT',{retryable:true}));operation.signal.addEventListener('abort',abort,{once:true});timer=setTimeout(abort,operation.remaining());});
+  const result=await Promise.race([work,cancelled]);requireTime(operation);return result;
+ }finally{clearTimeout(timer);operation.signal.removeEventListener('abort',abort);}
+}
 async function pause(ms,operation){
  requireTime(operation);
  await new Promise((resolve,reject)=>{let timer;const abort=()=>{clearTimeout(timer);reject(new ConnectorError('CONNECTION_TIMEOUT',{retryable:true}));};
@@ -89,12 +98,12 @@ export class DataverseEnquiryConnector {
  async verifyMetadata(operation){
   requireTime(operation);
   if(this.config.storageSchema!==STORAGE_SCHEMA)fail('SCHEMA_V2_NOT_VERIFIED');
-  if(this.schemaInflight)return this.schemaInflight;
+  if(this.schemaInflight)return awaitOperation(this.schemaInflight,operation);
   if(this.#schemaWork.size)fail('SCHEMA_METADATA_DRAINING');
   if(this.schemaProof&&this.schemaProof.until>this.now())return true;
   const deadline=performance.now()+10000;
-  this.schemaInflight=verifyV2Metadata(this.config,async(...args)=>{if(performance.now()>=deadline)fail('SCHEMA_V2_NOT_VERIFIED');const result=await this.request(args[0],args[1],args[2],args[3],Math.min(this.timeoutMs,Math.max(1,deadline-performance.now())),true,operation);if(performance.now()>=deadline)fail('SCHEMA_V2_NOT_VERIFIED');return result;}).then(()=>{this.schemaProof={until:this.now()+60000};return true;}).finally(()=>{this.schemaInflight=null;});
-  return this.schemaInflight;
+  this.schemaInflight=verifyV2Metadata(this.config,async(...args)=>{if(performance.now()>=deadline)fail('SCHEMA_V2_NOT_VERIFIED');const result=await this.request(args[0],args[1],args[2],args[3],Math.min(this.timeoutMs,Math.max(1,deadline-performance.now())),true);if(performance.now()>=deadline)fail('SCHEMA_V2_NOT_VERIFIED');return result;}).then(()=>{this.schemaProof={until:this.now()+60000};return true;}).finally(()=>{this.schemaInflight=null;});
+  return awaitOperation(this.schemaInflight,operation);
  }
  ids(requestId){if(!uuid.test(requestId))fail('INVALID_ENQUIRY');return Object.fromEntries(['receipt','lead','task'].map(kind=>[kind,stableId(this.config.namespaceId,this.config.organizationOrigin+'|'+requestId.toLowerCase()+'|'+kind)]));}
  async request(method,path,body,extraHeaders={},timeoutMs=this.timeoutMs,trackSchemaDrain=false,operation){
