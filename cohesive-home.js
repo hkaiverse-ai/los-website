@@ -41,12 +41,16 @@ root.addEventListener('change',function(event){if(event.target.name==='preferred
   observer.observe(document.body, { childList: true });
 })();
 
-/* Keep recognised campaign channels on the homepage-to-enquiry link without adding tracking. */
+/* Retain only recognised source labels through the distributor and enquiry path. */
 (function () {
-  const link = document.querySelector('[data-home-walkthrough]');
-  if (!link) return;
   const source = new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
-  if (['google', 'bing', 'linkedin', 'meta', 'facebook', 'instagram'].includes(source)) {
-    link.setAttribute('href', 'contact.html?utm_source=' + source + '#experts');
+  if (!['google', 'bing', 'linkedin', 'meta', 'facebook', 'instagram'].includes(source)) return;
+  const targets = [
+    ['[data-home-walkthrough]', 'contact.html?utm_source=' + source + '#experts'],
+    ['[data-distributor-offer]', 'inventory-for-distributors.html?utm_source=' + source],
+    ['[data-inventory-enquiry]', 'contact.html?solution=inventory&utm_source=' + source + '#project'],
+  ];
+  for (const [selector, href] of targets) {
+    document.querySelectorAll(selector).forEach(link => link.setAttribute('href', href));
   }
 })();
