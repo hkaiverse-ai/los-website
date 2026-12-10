@@ -23,3 +23,30 @@ function render(){var rows=catalogue.filter(function(c){return category==='all'|
 root.addEventListener('click',function(event){var cat=event.target.closest('[data-catalogue-category]'),select=event.target.closest('[data-catalogue-select]'),action=event.target.closest('[data-catalogue-action]');if(cat){category=cat.dataset.catalogueCategory;var visible=catalogue.filter(function(c){return category==='all'||c.category===category});if(!visible.some(function(c){return c.id===selected}))selected=visible[0].id;updateAddress();render();root.querySelector('[data-catalogue-category="'+category+'"]').focus();}else if(select){selected=select.dataset.catalogueSelect;updateAddress();render();root.querySelector('[data-catalogue-select="'+selected+'"]').focus();if(window.matchMedia&&window.matchMedia('(max-width:980px)').matches){var detail=root.querySelector('.ch-solution-detail');detail.focus({preventScroll:true});detail.scrollIntoView({block:'start',behavior:'instant'});}}else if(action){if(action.dataset.catalogueAction==='items')itemsLoaded=true;if(action.dataset.catalogueAction==='quotes')quotesShown=true;if(action.dataset.catalogueAction==='decision'&&supplier)decision=true;render();var target=action.dataset.catalogueAction==='decision'?'.ch-decision':action.dataset.catalogueAction==='quotes'?'input[name=preferred-supplier]':'[data-catalogue-action=quotes]';var focusTarget=root.querySelector(target);if(focusTarget)focusTarget.focus();}});
 root.addEventListener('change',function(event){if(event.target.name==='preferred-supplier'){supplier=event.target.value;decision=false;render();root.querySelector('input[value="'+supplier+'"]').focus();}});render();
 })();
+
+/* Keep the existing launchers in the receptionist section on phones. */
+(function () {
+  const slot = document.querySelector('[data-home-assistant-dock]');
+  if (!slot) return;
+  function placeDock() {
+    const dock = document.body.querySelector(':scope > .la-dock');
+    if (!dock) return false;
+    slot.appendChild(dock);
+    return true;
+  }
+  if (placeDock()) return;
+  const observer = new MutationObserver(() => {
+    if (placeDock()) observer.disconnect();
+  });
+  observer.observe(document.body, { childList: true });
+})();
+
+/* Keep recognised campaign channels on the homepage-to-enquiry link without adding tracking. */
+(function () {
+  const link = document.querySelector('[data-home-walkthrough]');
+  if (!link) return;
+  const source = new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
+  if (['google', 'bing', 'linkedin', 'meta', 'facebook', 'instagram'].includes(source)) {
+    link.setAttribute('href', 'contact.html?utm_source=' + source + '#experts');
+  }
+})();
