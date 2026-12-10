@@ -33,6 +33,7 @@ export function createDirectService({enabled=false,config,expectedApplicationUse
   async accept(envelope,{signal}={}){
    const operation=createEnquiryOperation({signal});
    try{
+    if(operation.signal.aborted||operation.remaining()<=0)throw new ConnectorError('CONTACT_UNAVAILABLE',{retryable:true});
     if(!await check()||operation.signal.aborted||operation.remaining()<=0)throw new ConnectorError('CONTACT_UNAVAILABLE',{retryable:true});
     try{return await connector.accept(envelope,operation);}catch(error){if(error.code!=='REQUEST_ID_CONFLICT'){cached={available:false,until:now()+cacheMs};}throw error;}
    }finally{operation.close();}
