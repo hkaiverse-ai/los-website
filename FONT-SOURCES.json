@@ -1,0 +1,85 @@
+{
+  "cssUrl": "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap",
+  "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36",
+  "cssSha256": "9b2360872fcd2ee3cac71b980fad2baa3ff4091d3f77d86a244cc517d4af1667",
+  "assets": [
+    {
+      "family": "inter",
+      "sourceUrl": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2JL7W0Q5n-wU.woff2",
+      "sha256": "5c1368cd7e58bef125af1148b03939442a276e2d030c1482bd4515bd85f09e00",
+      "bytes": 25856,
+      "path": "assets/fonts/inter-5c1368cd7e58bef1.woff2"
+    },
+    {
+      "family": "inter",
+      "sourceUrl": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa0ZL7W0Q5n-wU.woff2",
+      "sha256": "b79dfca183e19e3577c90b4add05baa6a75716d5e58bf61af6630a7412f57602",
+      "bytes": 18540,
+      "path": "assets/fonts/inter-b79dfca183e19e35.woff2"
+    },
+    {
+      "family": "inter",
+      "sourceUrl": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2ZL7W0Q5n-wU.woff2",
+      "sha256": "5f0b6a188c6e7e0be0dae66440ebf35e9d2bb44975c087ca94031d43a97dbdbc",
+      "bytes": 11244,
+      "path": "assets/fonts/inter-5f0b6a188c6e7e0b.woff2"
+    },
+    {
+      "family": "inter",
+      "sourceUrl": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1pL7W0Q5n-wU.woff2",
+      "sha256": "1932849ebef7791733ea0d5c776682404405972ca981bb307652585224b8d3c0",
+      "bytes": 18972,
+      "path": "assets/fonts/inter-1932849ebef77917.woff2"
+    },
+    {
+      "family": "inter",
+      "sourceUrl": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa2pL7W0Q5n-wU.woff2",
+      "sha256": "aa031584c23259a29684cd3a10827d44864fbcf3e1d60752e967ae296752a0dc",
+      "bytes": 10284,
+      "path": "assets/fonts/inter-aa031584c23259a2.woff2"
+    },
+    {
+      "family": "inter",
+      "sourceUrl": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa25L7W0Q5n-wU.woff2",
+      "sha256": "67278d9f80ca49fbd23c1be15a0e541eb8fd4480ef4b48a4594ee48cf181039b",
+      "bytes": 84800,
+      "path": "assets/fonts/inter-67278d9f80ca49fb.woff2"
+    },
+    {
+      "family": "inter",
+      "sourceUrl": "https://fonts.gstatic.com/s/inter/v21/UcC73FwrK3iLTeHuS_nVMrMxCp50SjIa1ZL7W0Q5nw.woff2",
+      "sha256": "b7d69bafd0704aab5f420a560e89d7d1d9794670d298c0f9c643313cc15fbe38",
+      "bytes": 48260,
+      "path": "assets/fonts/inter-b7d69bafd0704aab.woff2"
+    },
+    {
+      "family": "sora",
+      "sourceUrl": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwWa-xo6eeI7fM.woff2",
+      "sha256": "8d9b4a4136bf8cf8b00c65978e7801c372d14ed901fa387cc7352a40b96cd006",
+      "bytes": 12116,
+      "path": "assets/fonts/sora-8d9b4a4136bf8cf8.woff2"
+    },
+    {
+      "family": "sora",
+      "sourceUrl": "https://fonts.gstatic.com/s/sora/v17/xMQ9uFFYT72X5wkB_18qmnndmSdSnh2BAfO5mnuyOo1lfiQwV6-xo6eeIw.woff2",
+      "sha256": "3902474d3ece89c8580d5ef3325cf58753e6e45a86f9957b4dacc4fce2e7fde1",
+      "bytes": 25240,
+      "path": "assets/fonts/sora-3902474d3ece89c8.woff2"
+    }
+  ],
+  "conversion": false,
+  "officialLicenseCommit": "0971bed9ebd93c249db44ee5a31ec097da47fe24",
+  "licenses": {
+    "inter": {
+      "path": "assets/fonts/OFL-inter.txt",
+      "sha256": "26dab55086aad1f00eb79ec805e90424170ff2b5d243a934cf04447a75995c0a",
+      "sourceUrl": "https://github.com/google/fonts/blob/0971bed9ebd93c249db44ee5a31ec097da47fe24/ofl/inter/OFL.txt"
+    },
+    "sora": {
+      "path": "assets/fonts/OFL-sora.txt",
+      "sha256": "f2b40fdea617aa6492246a6a1e57a729dc7a1136daa6af11edab343ee7f6fe85",
+      "sourceUrl": "https://github.com/google/fonts/blob/0971bed9ebd93c249db44ee5a31ec097da47fe24/ofl/sora/OFL.txt"
+    }
+  },
+  "scope": "Homepage only; official Google Fonts CSS and immutable content-hashed referenced normal WOFF2 files. No TTF conversion or sibling font reuse."
+}
