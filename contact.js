@@ -1,6 +1,18 @@
 (function () {
   var ENDPOINT = '/api/enquiries';
   var HOSTED_FORM = 'https://sales.leanovaopexsolutions.com/contact.html';
+  /* These fixed campaign keys carry only a first-party content code. No Meta ID,
+     name, URL or other free-form parameter is copied. A valid code is a hint. */
+  var campaignKeys = ['utm_source','utm_medium','utm_campaign','utm_content'];
+  var campaignParams = new URLSearchParams(location.search);
+  var campaignCode = campaignParams.get('utm_content') || '';
+  var campaignSource = campaignParams.get('utm_source');
+  var postPrefix = campaignSource === 'instagram' ? 'ig-' : campaignSource === 'facebook' ? 'fb-' : '';
+  var ORGANIC_POST = campaignKeys.every(function (key) { return campaignParams.getAll(key).length === 1; }) &&
+    postPrefix !== '' && campaignCode.indexOf(postPrefix) === 0 &&
+    campaignParams.get('utm_medium') === 'organic_social' &&
+    campaignParams.get('utm_campaign') === 'leanova_enquiries' &&
+    /^(?:ig|fb)-20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-(?:0[1-9]|[1-9]\d)$/.test(campaignCode) ? campaignCode : '';
   /* Source is a channel hint, not verified attribution. Never copy free-form campaign values. */
   function leadSource() {
     var source = new URLSearchParams(location.search).get('utm_source');
@@ -43,9 +55,12 @@
   function updateHostedEnquiryLink() {
     var link = $('hosted-enquiry-link');
     if (!link) return;
-    // Carry only existing, bounded topic/mode choices. Never copy form fields,
-    // campaign values, return URLs or arbitrary query/fragment content.
-    var href = HOSTED_FORM + (context ? '?solution=' + encodeURIComponent(solution) : '');
+    // Carry only approved topic/mode and the fixed organic campaign tuple.
+    // No form fields, unrelated query values, return URLs or raw fragments.
+    var query = new URLSearchParams();
+    if (context) query.set('solution', solution);
+    if (ORGANIC_POST) campaignKeys.forEach(function (key) { query.set(key, campaignParams.get(key)); });
+    var href = HOSTED_FORM + (query.toString() ? '?' + query.toString() : '');
     var hash = mode === 'project' && ['#review', '#asf'].includes(location.hash) ? location.hash : '#' + mode;
     href += hash;
     link.href = href;
@@ -146,7 +161,8 @@
       ['Topics', services().join(', ')],
       ['Locations affected', locationsHint()],
       ['Starting point', context ? context[0] : ''],
-      ['Source (channel hint)', SOURCE]
+      ['Source (channel hint)', SOURCE],
+      ['Social post (unverified reference)', ORGANIC_POST]
     ];
     lines.push(['Timeline', $('timeline').value]);
     if (mode === 'project') lines.push(['Organisation size', $('size').value]);
@@ -194,7 +210,7 @@
     var name = $('name').value.trim(), email = $('email').value.trim(), org = $('org').value.trim();
     var picked = services();
     if ($('botcheck').checked) return;
-    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:(locationsHint() ? 'Locations affected: '+locationsHint()+'\n\n' : '')+message,source:SOURCE,page:location.pathname+(context?'?solution='+encodeURIComponent(solution):''),timeline:$('timeline').value,size:mode==='project'?$('size').value:'',hp:''};
+    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:(locationsHint() ? 'Locations affected: '+locationsHint()+'\n\n' : '')+message,source:SOURCE,page:location.pathname+(context?'?solution='+encodeURIComponent(solution):'')+(ORGANIC_POST?(context?'&':'?')+'social_ref='+ORGANIC_POST:''),timeline:$('timeline').value,size:mode==='project'?$('size').value:'',hp:''};
     var encoded=JSON.stringify(data);
     if(!lastSubmission||lastSubmission.body!==encoded)lastSubmission={body:encoded,id:crypto.randomUUID()};
     var requestId=lastSubmission.id;
