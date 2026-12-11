@@ -188,7 +188,7 @@ def ready_snapshot(*, timeout: int = 90,
                     raise Held("Pre-write website wake readiness redirect refused")
                 if response.status in (502, 503, 504):
                     transient = True
-                elif response.status != 200 or response.read(101) != b"ok":
+                elif response.status != 200 or response.read(101) not in (b"ok", b"ok\n"):
                     raise Held("Pre-write website wake readiness endpoint failed")
         except urllib.error.HTTPError as error:
             if error.code not in (502, 503, 504):

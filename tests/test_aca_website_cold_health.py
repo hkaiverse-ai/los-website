@@ -52,7 +52,7 @@ class HealthTests(unittest.TestCase):
         with self.assertRaisesRegex(m.Held,'Pre-write.*exhausted'):m.deploy(NEW,SUFFIX)
         self.assertEqual(http.call_count,3)
     def test_wrong_status_body_or_reported_redirect_never_retries(self):
-        for reply in [Reply(201),Reply(301),Reply(404),Reply(body=b'ok-extra'),Reply(body=b' ok'),Reply(body=b'ok'+b' '*100),Reply(url='https://other.example/healthz')]:
+        for reply in [Reply(201),Reply(301),Reply(404),Reply(body=b'ok-extra'),Reply(body=b' ok'),Reply(body=b'ok\r\n'),Reply(body=b'ok\n\n'),Reply(body=b'ok \n'),Reply(body=b'ok'+b' '*100),Reply(url='https://other.example/healthz')]:
             with self.subTest(status=reply.status,body=reply.body,url=reply.url):
                 http=Mock(return_value=reply);self.setup(http)
                 with self.assertRaisesRegex(m.Held,'Pre-write.*readiness'):m.ready_snapshot(sleep=lambda _:None)
@@ -99,3 +99,51 @@ class HealthTests(unittest.TestCase):
         http=Mock(side_effect=urllib.error.URLError('synthetic DNS refusal'));self.setup(http)
         with self.assertRaisesRegex(m.Held,'Pre-write.*transport refused'):m.ready_snapshot(sleep=lambda _:None)
         self.assertEqual(http.call_count,1)
+
+
+class ProductionHealthContractTests(unittest.TestCase):
+    def test_actual_node_public_server_health_body_passes_python_cold_readiness(self):
+        # The response body/status come from the real production Node server.
+        # Only the fixed native destination is remapped to an owned loopback port.
+        import json
+        import os
+        from pathlib import Path
+        import select
+        import shutil
+        import subprocess
+        root=Path(__file__).resolve().parents[1]
+        node=shutil.which('node')
+        self.assertIsNotNone(node)
+        source=(root/'public-server.mjs').as_uri()
+        script="import {createPublicServer} from "+json.dumps(source)+";const s=createPublicServer();s.listen(0,'127.0.0.1',()=>console.log(JSON.stringify({port:s.address().port,node:process.version})));process.on('SIGTERM',()=>s.close(()=>process.exit(0)));"
+        process=subprocess.Popen([node,'--input-type=module','-e',script],stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True,env={'PATH':os.environ['PATH'],'NODE_ENV':'test'})
+        try:
+            ready,_,_=select.select([process.stdout],[],[],5)
+            self.assertTrue(ready,'Owned health server did not start within5seconds')
+            info=json.loads(process.stdout.readline())
+            self.assertGreaterEqual(int(info['node'].split('.')[0][1:]),22)
+            local='http://127.0.0.1:'+str(info['port'])+'/healthz'
+            native_open=m.urllib.request.build_opener(m.urllib.request.ProxyHandler({})).open
+            observations=[]
+            class MappedReply:
+                def __init__(self,response):self.response=response;self.status=response.status
+                def __enter__(self):return self
+                def __exit__(self,*args):self.response.close();return False
+                def geturl(self):return URL
+                def read(self,n):
+                    body=self.response.read(n);observations.append({'status':self.status,'body':body});return body
+            def mapped_open(url,timeout):
+                self.assertEqual(url,URL)
+                self.assertGreater(timeout,0);self.assertLessEqual(timeout,30)
+                return MappedReply(native_open(local,timeout=min(timeout,5)))
+            value,rows=cold();running=copy.deepcopy(rows);running[0]['properties'].update(runningState='Running',replicas=1)
+            with patch.object(m,'app',return_value=value),patch.object(m,'revisions',side_effect=[rows,running]),patch.object(m.urllib.request,'build_opener',return_value=SimpleNamespace(open=mapped_open)),patch.object(m,'az',side_effect=AssertionError('No ARM operation')):
+                result=m.ready_snapshot(sleep=lambda _:None)
+            self.assertEqual(result['serving'],CURRENT)
+            self.assertEqual(observations,[{'status':200,'body':b'ok\n'}])
+        finally:
+            process.terminate()
+            try:process.wait(timeout=5)
+            except subprocess.TimeoutExpired:process.kill();process.wait(timeout=5)
+            process.stdout.close();process.stderr.close()
+        self.assertEqual(process.returncode,0)
