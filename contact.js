@@ -1,18 +1,8 @@
 (function () {
   var ENDPOINT = '/api/enquiries';
   var HOSTED_FORM = 'https://sales.leanovaopexsolutions.com/contact.html';
-  /* These fixed campaign keys carry only a first-party content code. No Meta ID,
-     name, URL or other free-form parameter is copied. A valid code is a hint. */
-  var campaignKeys = ['utm_source','utm_medium','utm_campaign','utm_content'];
-  var campaignParams = new URLSearchParams(location.search);
-  var campaignCode = campaignParams.get('utm_content') || '';
-  var campaignSource = campaignParams.get('utm_source');
-  var postPrefix = campaignSource === 'instagram' ? 'ig-' : campaignSource === 'facebook' ? 'fb-' : '';
-  var ORGANIC_POST = campaignKeys.every(function (key) { return campaignParams.getAll(key).length === 1; }) &&
-    postPrefix !== '' && campaignCode.indexOf(postPrefix) === 0 &&
-    campaignParams.get('utm_medium') === 'organic_social' &&
-    campaignParams.get('utm_campaign') === 'leanova_enquiries' &&
-    /^(?:ig|fb)-20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-(?:0[1-9]|[1-9]\d)$/.test(campaignCode) ? campaignCode : '';
+  var campaign = globalThis.leanovaOrganicPost?.(location.search);
+  var ORGANIC_POST = campaign?.get('utm_content') || '';
   /* Source is a channel hint, not verified attribution. Never copy free-form campaign values. */
   function leadSource() {
     var source = new URLSearchParams(location.search).get('utm_source');
@@ -59,7 +49,7 @@
     // No form fields, unrelated query values, return URLs or raw fragments.
     var query = new URLSearchParams();
     if (context) query.set('solution', solution);
-    if (ORGANIC_POST) campaignKeys.forEach(function (key) { query.set(key, campaignParams.get(key)); });
+    if (campaign) campaign.forEach(function (value, key) { query.set(key, value); });
     var href = HOSTED_FORM + (query.toString() ? '?' + query.toString() : '');
     var hash = mode === 'project' && ['#review', '#asf'].includes(location.hash) ? location.hash : '#' + mode;
     href += hash;
