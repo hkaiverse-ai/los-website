@@ -52,3 +52,13 @@
  .ux-staff .ux-priorities button{min-height:52px;padding:7px 9px}
  .ux-staff .ux-priorities{margin-bottom:10px}
 }
+
+/* A separate product entry; sample workspaces do not share account or record state. */
+.receptionist-entry{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;padding:12px 24px;background:var(--ux-ink,var(--ink));color:#fff;border-bottom:2px solid var(--ux-gold,var(--gold));font:14px/1.5 Inter,Arial,sans-serif}
+.receptionist-entry strong{display:block;font-size:14px;font-weight:650;letter-spacing:0}
+.receptionist-entry p{margin:2px 0 0;color:#d6ded8;font-size:13px;line-height:1.5}
+.receptionist-entry a{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:44px;padding:9px 14px;border:1px solid #a7b7ad;border-radius:6px;color:#fff;font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.receptionist-entry a:hover{background:#344139;border-color:#fff}
+.receptionist-entry a:focus-visible{outline:3px solid #e7c77e;outline-offset:3px}
+.receptionist-entry a:active{background:#465148}
+@media(max-width:600px){.receptionist-entry{align-items:flex-start;flex-direction:column;padding:12px 16px;gap:10px}.receptionist-entry a{width:100%;white-space:normal}}
