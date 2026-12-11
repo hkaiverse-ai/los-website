@@ -11,7 +11,7 @@ function product(page, setup, mobile=false){
  vm.runInContext(read('workspace-engine.js'),context);
  if(setup){const state=context.LeanovaWorkspaceDemo.initial(),meta={},own=[];setup(state,meta,own);storage.set('leanova-product-ux-v2',JSON.stringify({state,meta,own}))}
  vm.runInContext(read('product-ux.js'),context);
- return{app,nodes,focus,storage,click(action,id=''){events.click({target:{closest:()=>({dataset:{action,id}})}})},search(value){events.input({target:{matches:()=>true,value}})}};
+ return{app,nodes,focus,storage,click(action,id=''){events.click({target:{closest:()=>({dataset:{action,id}})}})},search(value){events.input({target:{matches:selector=>selector==='[data-search]',value}})}};
 }
 function priority(html,id){return Number(html.match(new RegExp('data-action="queue" data-id="'+id+'"[^>]*><strong>(\\d+)'))[1])}
 function leadMeta(owner,due,quote='Draft'){return{owner,due,quote,next:'Review specifications',timeline:[]}}
