@@ -6,11 +6,13 @@ registry retention operation is reachable from this fixed-scope entry point.
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import re
 import subprocess
 import time
 import urllib.request
+import urllib.error
 from typing import Any, Callable
 
 SUBSCRIPTION = "7d6b911f-a222-42ae-89e5-f95bd67389a1"
@@ -135,31 +137,83 @@ def ready_snapshot(*, timeout: int = 90,
     fqdn = state["fqdn"]
     if not re.fullmatch(r"[a-z0-9.-]+\.azurecontainerapps\.io", fqdn):
         raise Held("Unexpected ACA hostname")
-    remaining = deadline - time.monotonic()
-    if remaining <= 0:
-        raise Held("Website wake deadline expired; no wake or mutation performed")
-    with urllib.request.urlopen("https://" + fqdn + "/healthz", timeout=min(30, remaining)) as response:
-        if response.status != 200 or response.read(100).strip() != b"ok":
-            raise Held("Website wake readiness endpoint failed")
-    while True:
-        value, rows = app(), revisions()
+    # Pin the already admitted serving/configuration while waking it. Transient
+    # runtime state may change; revision identity, routes and template may not.
+    configuration = copy.deepcopy(value["properties"]["configuration"])
+    template = copy.deepcopy(next(row for row in rows if row["name"] == state["serving"])["properties"]["template"])
+
+    def recheck() -> dict[str, Any] | None:
+        if time.monotonic() >= deadline:
+            raise Held("Pre-write website wake deadline expired")
+        current, current_rows = app(), revisions()
+        props = current.get("properties", {})
+        matching = [row for row in current_rows if row.get("name") == state["serving"]]
+        if (current.get("name") != APP or props.get("configuration") != configuration
+                or props.get("latestRevisionName") != state["serving"]
+                or props.get("latestReadyRevisionName") != state["serving"]
+                or len(matching) != 1
+                or matching[0].get("properties", {}).get("template") != template
+                or matching[0]["properties"].get("active") is not True
+                or matching[0]["properties"].get("healthState") != "Healthy"):
+            raise Held("Serving release changed while waking the website; pre-write hold")
+        if time.monotonic() >= deadline:
+            raise Held("Pre-write website wake deadline expired after metadata")
         try:
-            fresh = inspect(value, rows, allow_stopped=True, allow_scaled_to_zero=True)
+            return inspect(current, current_rows)
         except Held as waiting:
-            if str(waiting) != "Serving revision running state is not admitted":
+            # Unknown/transient runtime state is only observed, never accepted.
+            # Known cold states retain the original scale/count validation.
+            if matching[0]["properties"].get("runningState") in ("Stopped", "ScaledToZero"):
+                inspect(current, current_rows, allow_stopped=True, allow_scaled_to_zero=True)
+            elif str(waiting) != "Serving revision running state is not admitted":
                 raise
-            if time.monotonic() >= deadline:
-                raise Held("Website running state remained unknown after wake") from waiting
-            sleep(3)
-            continue
-        if (fresh["serving"], fresh["image"]) != (state["serving"], state["image"]):
-            raise Held("Serving release changed while waking the website")
+            return None
+
+    class NoWakeRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            raise Held("Pre-write website wake readiness redirect refused")
+
+    url = "https://" + fqdn + "/healthz"
+    opener = urllib.request.build_opener(NoWakeRedirect())
+    for attempt in range(3):
+        if attempt:
+            recheck()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise Held("Pre-write website wake deadline expired; no mutation performed")
+        transient = False
         try:
-            return inspect(value, rows)
-        except Held:
-            if time.monotonic() >= deadline:
-                raise Held("Website did not resume a verified running state")
-            sleep(3)
+            with opener.open(url, timeout=min(30, remaining)) as response:
+                if response.geturl() != url:
+                    raise Held("Pre-write website wake readiness redirect refused")
+                if response.status in (502, 503, 504):
+                    transient = True
+                elif response.status != 200 or response.read(101) != b"ok":
+                    raise Held("Pre-write website wake readiness endpoint failed")
+        except urllib.error.HTTPError as error:
+            if error.code not in (502, 503, 504):
+                raise Held("Pre-write website wake readiness HTTP status refused") from error
+            transient = True
+        except (TimeoutError, urllib.error.URLError) as error:
+            if not isinstance(error, TimeoutError) and not isinstance(error.reason, TimeoutError):
+                raise Held("Pre-write website wake readiness transport refused") from error
+            transient = True
+        except OSError as error:
+            raise Held("Pre-write website wake readiness transport refused") from error
+        if not transient:
+            break
+        remaining = deadline - time.monotonic()
+        if attempt == 2 or remaining <= 0:
+            raise Held("Pre-write website wake readiness exhausted; no mutation performed")
+        sleep(min(3, remaining))
+    while True:
+        fresh = recheck()
+        if fresh is not None:
+            return fresh
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise Held("Pre-write website did not resume a verified running state")
+        sleep(min(3, remaining))
 
 
 def wait_ready(expected: str, image: str, *, timeout: int = 240,

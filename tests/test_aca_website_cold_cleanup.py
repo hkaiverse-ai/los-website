@@ -6,12 +6,18 @@ class Reply:
     status=200
     def __enter__(self):return self
     def __exit__(self,*args):return False
+    def geturl(self):return 'https://leanova.example.azurecontainerapps.io/healthz'
     def read(self,limit):return b'ok'
 def cold():
     value,rows=snapshot();rows[0]['properties'].update(runningState='ScaledToZero',replicas=0)
     rows[0]['properties']['template']['scale']={'minReplicas':0,'maxReplicas':2}
     return value,rows
 class ColdCleanupTests(unittest.TestCase):
+    def setUp(self):
+        # Adapt the existing explicit offline HTTP fixtures to the redirect-safe opener.
+        from types import SimpleNamespace
+        self.opener_patch=patch.object(m.urllib.request,'build_opener',return_value=SimpleNamespace(open=lambda *a,**k:m.urllib.request.urlopen(*a,**k)))
+        self.opener_patch.start();self.addCleanup(self.opener_patch.stop)
     def test_cold_eligibility_is_not_accepted_as_running_readiness(self):
         value,rows=cold()
         with self.assertRaises(m.Held):m.inspect(value,rows)
@@ -56,5 +62,5 @@ class ColdCleanupTests(unittest.TestCase):
             http.assert_not_called()
         bad=Reply();bad.status=503
         with patch.object(m,'app',return_value=value),patch.object(m,'revisions',return_value=rows),patch.object(m.urllib.request,'urlopen',return_value=bad),patch.object(m,'az')as az:
-            with self.assertRaisesRegex(m.Held,'wake readiness'):m.ready_snapshot()
+            with self.assertRaisesRegex(m.Held,'wake readiness'):m.ready_snapshot(sleep=lambda _:None)
             az.assert_not_called()
