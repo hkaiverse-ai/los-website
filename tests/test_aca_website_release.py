@@ -31,6 +31,11 @@ def snapshot():
 
 
 class GuardTests(unittest.TestCase):
+    def setUp(self):
+        # Adapt the existing explicit offline HTTP fixtures to the redirect-safe opener.
+        from types import SimpleNamespace
+        self.opener_patch=patch.object(m.urllib.request,'build_opener',return_value=SimpleNamespace(open=lambda *a,**k:m.urllib.request.urlopen(*a,**k)))
+        self.opener_patch.start();self.addCleanup(self.opener_patch.stop)
     def test_release_markers_match_the_actual_host_entry_files(self):
         for host, marker in m.HOST_ROUTES.items():
             page = host.split('.')[0] + '.html'
@@ -81,6 +86,7 @@ class GuardTests(unittest.TestCase):
             status = 200
             def __enter__(self): return self
             def __exit__(self, *args): return False
+            def geturl(self): return 'https://leanova.example.azurecontainerapps.io/healthz'
             def read(self, limit): return b'ok'
         with patch.object(m, 'app', return_value=value), patch.object(m, 'revisions', side_effect=[stopped, running]), patch.object(m.urllib.request, 'urlopen', return_value=Reply()) as http, patch.object(m, 'az') as az:
             self.assertEqual(m.ready_snapshot()['serving'], CURRENT)
@@ -114,6 +120,7 @@ class GuardTests(unittest.TestCase):
             status = 200
             def __enter__(self): return self
             def __exit__(self, *args): return False
+            def geturl(self): return 'https://leanova.example.azurecontainerapps.io/healthz'
             def read(self, limit): return b'ok'
         with patch.object(m, 'app', return_value=value), patch.object(m, 'revisions', side_effect=[stopped, pending, rows]), patch.object(m.urllib.request, 'urlopen', return_value=Reply()) as http, patch.object(m, 'az') as az:
             result = m.ready_snapshot(sleep=lambda _: None)
