@@ -354,14 +354,15 @@
   var SILENCE_MS = 10000, silenceTimer = null;
   /* VOICE-WRAPUP (off unless the page sets window.LEANOVA_VOICE_WRAPUP = true). The timer above restarts on any
      voice-activity score over 0.5, so background noise kept calls open for a minute or more after the visitor
-     had gone quiet. With the switch on, the call ends IDLE_MS after the visitor's last transcribed words, never
-     while the agent is still speaking its goodbye, and noise can extend that by at most NOISE_CAP_MS. */
+     had gone quiet. With the switch on, the call ends IDLE_MS after the later of the visitor's last words, their
+     last clear voice activity and the moment the agent stopped speaking; never while the agent is speaking. Noise
+     can extend that by at most NOISE_CAP_MS. */
   var WRAPUP = window.LEANOVA_VOICE_WRAPUP === true;
-  var IDLE_MS = 20000, NOISE_CAP_MS = 45000, lastHeard = 0, lastVoice = 0, agentSpeaking = false, idleTick = null;
+  var IDLE_MS = 20000, NOISE_CAP_MS = 60000, lastHeard = 0, lastVoice = 0, agentDone = 0, agentSpeaking = false, idleTick = null;
   function idleCheck(now) {
     if (agentSpeaking || !lastHeard) return false;
-    var quietFor = now - Math.max(lastHeard, lastVoice);
-    return quietFor >= IDLE_MS || now - lastHeard >= NOISE_CAP_MS;
+    var since = Math.max(lastHeard, agentDone);
+    return now - Math.max(since, lastVoice) >= IDLE_MS || now - since >= NOISE_CAP_MS;
   }
   function clearSilence() {
     if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
@@ -410,6 +411,7 @@
     resetTranscript();
     var id = ++attempt;
     var current = function () { return id === attempt; };
+    lastHeard = 0; lastVoice = 0; agentDone = 0; agentSpeaking = false;
     connecting = true; vstatus.textContent = 'Connecting\u2026'; note('');
     vbtn.className = 'la-vbtn end'; vbtn.innerHTML = 'Cancel'; vbtn.disabled = false;
     var mic = (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) ? navigator.mediaDevices.getUserMedia({ audio: true }) : Promise.reject(new Error('nomic'));
@@ -439,12 +441,13 @@
           var speaking = m && m.mode === 'speaking';
           orb.className = 'la-orb live' + (speaking ? ' speaking' : '');
           vstatus.textContent = speaking ? 'Leanova is speaking\u2026' : 'Listening\u2026';
+          if (agentSpeaking && !speaking) agentDone = Date.now();
           agentSpeaking = speaking;
           if (WRAPUP) armSilence(); else if (speaking) clearSilence(); else armSilence();
         },
         onVadScore: function (v) {
           if (!current() || !v) return;
-          if (WRAPUP) { if (v.vadScore > 0.9) lastVoice = Date.now(); return; }
+          if (WRAPUP) { if (v.vadScore > 0.7) lastVoice = Date.now(); return; }
           if (v.vadScore > 0.5 && silenceTimer) armSilence();
         },
         onMessage: function (m) {
