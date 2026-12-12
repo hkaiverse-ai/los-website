@@ -1,0 +1,48 @@
+# Tests Leanova Voice on every pull request that changes it, and deploys it to Azure
+# (voice.leanovaopexsolutions.com) when those changes reach main.
+name: Leanova Voice
+
+on:
+  pull_request:
+    paths: ['leanova-voice/**', '.github/workflows/deploy-leanova-voice.yml']
+  push:
+    branches: [main]
+    paths: ['leanova-voice/**', '.github/workflows/deploy-leanova-voice.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leanova-voice-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: leanova-voice
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: leanova-voice/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: leanova-voice-production
+    steps:
+      - uses: actions/checkout@v4
+      # Azure installs the packages itself (SCM_DO_BUILD_DURING_DEPLOYMENT=true on the app)
+      - uses: azure/webapps-deploy@v3
+        with:
+          app-name: leanova-voice
+          publish-profile: ${{ secrets.AZURE_LEANOVA_VOICE_PUBLISH_PROFILE }}
+          package: leanova-voice

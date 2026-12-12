@@ -1,0 +1,5 @@
+# GitHub Pages settings for leanovaopexsolutions.com.
+# leanova-voice/ is the Leanova Voice app (server and its own pages). It runs on Azure at
+# voice.leanovaopexsolutions.com, so it is kept out of the public website.
+exclude:
+  - leanova-voice
