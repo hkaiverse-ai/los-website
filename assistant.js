@@ -352,8 +352,28 @@
      The timer pauses while the agent speaks and restarts whenever the
      visitor's voice is detected. */
   var SILENCE_MS = 10000, silenceTimer = null;
-  function clearSilence() { if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; } }
+  /* VOICE-WRAPUP (off unless the page sets window.LEANOVA_VOICE_WRAPUP = true). The timer above restarts on any
+     voice-activity score over 0.5, so background noise kept calls open for a minute or more after the visitor
+     had gone quiet. With the switch on, the call ends IDLE_MS after the visitor's last transcribed words, never
+     while the agent is still speaking its goodbye, and noise can extend that by at most NOISE_CAP_MS. */
+  var WRAPUP = window.LEANOVA_VOICE_WRAPUP === true;
+  var IDLE_MS = 20000, NOISE_CAP_MS = 45000, lastHeard = 0, lastVoice = 0, agentSpeaking = false, idleTick = null;
+  function idleCheck(now) {
+    if (agentSpeaking || !lastHeard) return false;
+    var quietFor = now - Math.max(lastHeard, lastVoice);
+    return quietFor >= IDLE_MS || now - lastHeard >= NOISE_CAP_MS;
+  }
+  function clearSilence() {
+    if (silenceTimer) { clearTimeout(silenceTimer); silenceTimer = null; }
+    if (idleTick) { clearInterval(idleTick); idleTick = null; }
+  }
   function armSilence() {
+    if (WRAPUP) {
+      if (!idleTick) idleTick = setInterval(function () {
+        if ((convo || connecting) && idleCheck(Date.now())) stopVoice('Call ended after ' + IDLE_MS / 1000 + ' seconds of silence');
+      }, 1000);
+      return;
+    }
     clearSilence();
     silenceTimer = setTimeout(function () {
       silenceTimer = null;
@@ -408,7 +428,8 @@
         onConnect: function () {
           if (!current()) return;
           connecting = false; orb.className = 'la-orb live'; vstatus.textContent = 'Listening\u2026';
-          vsub.textContent = 'Speak naturally. The call ends after 10 seconds of silence.';
+          vsub.textContent = 'Speak naturally. The call ends after ' + (WRAPUP ? IDLE_MS : SILENCE_MS) / 1000 + ' seconds of silence.';
+          lastHeard = Date.now(); lastVoice = 0; agentSpeaking = false;
           vbtn.className = 'la-vbtn end'; vbtn.innerHTML = 'End call'; vbtn.disabled = false;
           armSilence();
         },
@@ -418,12 +439,18 @@
           var speaking = m && m.mode === 'speaking';
           orb.className = 'la-orb live' + (speaking ? ' speaking' : '');
           vstatus.textContent = speaking ? 'Leanova is speaking\u2026' : 'Listening\u2026';
-          if (speaking) clearSilence(); else armSilence();
+          agentSpeaking = speaking;
+          if (WRAPUP) armSilence(); else if (speaking) clearSilence(); else armSilence();
         },
-        onVadScore: function (v) { if (current() && v && v.vadScore > 0.5 && silenceTimer) armSilence(); },
+        onVadScore: function (v) {
+          if (!current() || !v) return;
+          if (WRAPUP) { if (v.vadScore > 0.9) lastVoice = Date.now(); return; }
+          if (v.vadScore > 0.5 && silenceTimer) armSilence();
+        },
         onMessage: function (m) {
           if (!m || !current()) return;
           var user = (m.role || m.source) === 'user';
+          if (user && WRAPUP && m.message && String(m.message).trim() !== '...') lastHeard = Date.now();
           if (user && silenceTimer) armSilence();
           addTx(user ? 'user' : 'ai', m.message);
         },
