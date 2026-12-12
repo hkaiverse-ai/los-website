@@ -17,7 +17,7 @@ function normalHost(header){if(typeof header!=='string'||!header||/[\s,/@\\]/.te
 function allowedFile(relative){const parts=relative.split('/');if(parts.some(p=>!p||p==='.'||p==='..'||p.startsWith('.')))return false;const ext=path.extname(relative).toLowerCase();if(parts.length===1)return STATIC_EXT.has(ext)||['robots.txt','sitemap.xml'].includes(relative);if(!['assets','img','media','fonts'].includes(parts[0]))return false;return ASSET_EXT.has(ext)||['.css','.js'].includes(ext);}
 function reply(res,status,message,head=false){const text=message+'\n';res.writeHead(status,{'Content-Type':'text/plain; charset=utf-8','Content-Length':Buffer.byteLength(text),'Cache-Control':'no-store'});res.end(head?undefined:text);}
 
-const CONTACT_LIMIT=16*1024,WINDOW=15*60*1000;
+const CONTACT_LIMIT=16*1024,WINDOW=15*60*1000,READERS_PER_ADDRESS=4,READERS_TOTAL=64;
 const SERVICES=new Set(["Workflow & business process automation", "CRM systems & integrations", "Document processing", "Dashboards & reporting", "AI agents & assistants", "AI-enabled operations", "Website development", "Website maintenance & support", "Custom business software", "Online payments & bookings", "Cloud setup & hosting", "AI-generated video", "Digital transformation", "Lean transformation", "Operational excellence", "Productivity improvement", "Quality excellence", "Training & capability development", "ASF™ framework review", "ASF™ Analysis Workspace pilot", "Something else"]);
 function contactReply(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));}
 function contactPayload(value){
@@ -39,7 +39,7 @@ export function trustProxyHopsFromEnv(env={}){const raw=env.ENQUIRY_TRUST_PROXY_
 // Right-most entries are appended by our own proxies; anything further left is client-supplied and ignored.
 function clientAddress(req,hops){const peer=req.socket.remoteAddress||'unknown';if(!hops)return peer;const raw=req.headers['x-forwarded-for'];const list=(Array.isArray(raw)?raw.join(','):typeof raw==='string'?raw:'').split(',').map(v=>v.trim()).filter(Boolean);const entry=list.length>=hops?list[list.length-hops]:'';return entry&&entry.length<=64?entry:peer;}
 function contactReceiver({service,now,trustProxyHops=0}){
- const rates=new Map(),inflight=new Set(),salt=randomBytes(32);let globalWindow=now(),globalCount=0;
+ const rates=new Map(),readers=new Map(),inflight=new Set(),salt=randomBytes(32);let readingTotal=0;let globalWindow=now(),globalCount=0;
  return async(req,res,host,path)=>{
   if(path==='/api/enquiries/status'&&req.method==='GET'){contactReply(res,200,{available:await service.available(),manualEmail:'info@leanovaopexsolutions.com'});return}
   if(path!=='/api/enquiries'||req.method!=='POST'){contactReply(res,405,{error:{code:'METHOD_NOT_ALLOWED',message:'This action is not available.'}});return}
@@ -55,7 +55,12 @@ function contactReceiver({service,now,trustProxyHops=0}){
   const ip=createHash('sha256').update(salt).update(clientAddress(req,trustProxyHops)).digest('hex');const rate=rates.get(ip)??{count:0,until:time+WINDOW};
   const limited=r=>r.count>=8||globalCount>=60||rates.size>=4096;
   if(limited(rate))return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
+  // Bounded concurrent body readers (per address and overall) so unvalidated bodies cannot pile up buffers and timers.
+  const reading=readers.get(ip)??0;
+  if(reading>=READERS_PER_ADDRESS||readingTotal>=READERS_TOTAL)return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
+  readers.set(ip,reading+1);readingTotal++;
   let rawPayload,payload;try{rawPayload=await readContact(req);payload=contactPayload(rawPayload)}catch(e){return fail(e.message==='TOO_LARGE'?413:e.message==='TIMEOUT'?408:400,e.message==='TOO_LARGE'?'TOO_LARGE':e.message==='TIMEOUT'?'REQUEST_TIMEOUT':'INVALID_BODY','Check your entry and try again.');}
+  finally{const left=(readers.get(ip)??1)-1;if(left>0)readers.set(ip,left);else readers.delete(ip);readingTotal--;}
   if(typeof rawPayload?.email==='string'&&rawPayload.email.trim().length>100)return fail(400,'EMAIL_TOO_LONG','Use an email address of 100 characters or fewer. Your details are still in the form.');
   if(!payload)return fail(400,'INVALID_ENQUIRY','Check your name, email, service and message.');
   // Only well-formed enquiries spend the rate budget, so junk posts cannot lock out valid visitors.
