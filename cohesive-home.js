@@ -59,12 +59,15 @@ root.addEventListener('change',function(event){if(event.target.name==='preferred
 
 /* Retain only recognised source labels through the distributor and enquiry path. */
 (function () {
-  const source = new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
+  const sourceValues = new URLSearchParams(location.search).getAll('utm_source');
+  if (sourceValues.length !== 1) return;
+  const source = sourceValues[0].toLowerCase();
   if (!['google', 'bing', 'linkedin', 'meta', 'facebook', 'instagram'].includes(source)) return;
+  const tracked = globalThis.leanovaOrganicPost?.(location.search)?.toString() || 'utm_source=' + source;
   const targets = [
-    ['[data-home-walkthrough]', 'contact.html?utm_source=' + source + '#experts'],
-    ['[data-distributor-offer]', 'inventory-for-distributors.html?utm_source=' + source],
-    ['[data-inventory-enquiry]', 'contact.html?solution=inventory&utm_source=' + source + '#project'],
+    ['[data-home-walkthrough]', 'contact.html?' + tracked + '#experts'],
+    ['[data-distributor-offer]', 'inventory-for-distributors.html?' + tracked],
+    ['[data-inventory-enquiry]', 'contact.html?solution=inventory&' + tracked + '#project'],
   ];
   for (const [selector, href] of targets) {
     document.querySelectorAll(selector).forEach(link => link.setAttribute('href', href));
