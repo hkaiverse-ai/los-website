@@ -13,9 +13,20 @@
     var query = new URLSearchParams();
     var topic = url.searchParams.get('solution');
     if (TOPICS.includes(topic)) query.set('solution', topic);
-    var channel = url.searchParams.get('utm_source');
-    if (!channel) channel = new URL(location.href).searchParams.get('utm_source');
-    if (channel && CHANNELS.includes(channel.toLowerCase())) query.set('utm_source', channel.toLowerCase());
+    var organicKeys = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'];
+    var page = new URL(location.href);
+    // One complete tuple must come from a single location. Explicit incomplete
+    // or duplicate tags on a link never borrow values from its landing page.
+    var tagged = organicKeys.some(function (key) { return url.searchParams.has(key); }) ? url : page;
+    var campaign = globalThis.leanovaOrganicPost?.(tagged.search);
+    if (campaign) {
+      campaign.forEach(function (value, key) { query.set(key, value); });
+    } else {
+      var candidates = url.searchParams.has('utm_source') ? url.searchParams : page.searchParams;
+      var channels = candidates.getAll('utm_source');
+      var channel = channels.length === 1 ? channels[0].toLowerCase() : '';
+      if (CHANNELS.includes(channel)) query.set('utm_source', channel);
+    }
     return TARGET + (query.size ? '?' + query.toString() : '') + (MODES.includes(url.hash) ? url.hash : '');
   }
   if (!MAIN.includes(location.hostname)) return;
