@@ -34,7 +34,11 @@ function contactPayload(value){
  return out;
 }
 function readContact(req){return new Promise((resolve,reject)=>{let size=0,parts=[];const timer=setTimeout(()=>fail('TIMEOUT'),8000);timer.unref?.();function clear(){clearTimeout(timer);req.off('data',data);req.off('end',end);req.off('error',fail);req.off('aborted',aborted)}function fail(code){clear();req.resume();reject(Error(typeof code==='string'?code:'INVALID_BODY'))}function aborted(){fail('INVALID_BODY')}function data(chunk){size+=chunk.length;if(size>CONTACT_LIMIT){fail('TOO_LARGE');return}parts.push(chunk)}function end(){clear();try{resolve(JSON.parse(Buffer.concat(parts).toString('utf8')))}catch{reject(Error('INVALID_BODY'))}}req.on('data',data);req.on('end',end);req.on('error',fail);req.on('aborted',aborted)});}
-function contactReceiver({service,now}){
+/** ENQUIRY_TRUST_PROXY_HOPS: number of trusted proxies that append to X-Forwarded-For. Unset/invalid = 0 (socket peer only). */
+export function trustProxyHopsFromEnv(env={}){const raw=env.ENQUIRY_TRUST_PROXY_HOPS;return typeof raw==='string'&&/^[1-9]$/.test(raw.trim())?Number(raw.trim()):0;}
+// Right-most entries are appended by our own proxies; anything further left is client-supplied and ignored.
+function clientAddress(req,hops){const peer=req.socket.remoteAddress||'unknown';if(!hops)return peer;const raw=req.headers['x-forwarded-for'];const list=(Array.isArray(raw)?raw.join(','):typeof raw==='string'?raw:'').split(',').map(v=>v.trim()).filter(Boolean);const entry=list.length>=hops?list[list.length-hops]:'';return entry&&entry.length<=64?entry:peer;}
+function contactReceiver({service,now,trustProxyHops=0}){
  const rates=new Map(),inflight=new Set(),salt=randomBytes(32);let globalWindow=now(),globalCount=0;
  return async(req,res,host,path)=>{
   if(path==='/api/enquiries/status'&&req.method==='GET'){contactReply(res,200,{available:await service.available(),manualEmail:'info@leanovaopexsolutions.com'});return}
@@ -48,7 +52,7 @@ function contactReceiver({service,now}){
   const length=req.headers['content-length'];if(length&&(!/^\d+$/.test(length)||Number(length)>CONTACT_LIMIT))return fail(413,'TOO_LARGE','Your message is too long. Shorten it and try again.');
   const time=now();if(time-globalWindow>=WINDOW){globalWindow=time;globalCount=0}
   for(const [key,value]of rates)if(value.until<=time)rates.delete(key);
-  const ip=createHash('sha256').update(salt).update(req.socket.remoteAddress||'unknown').digest('hex');const rate=rates.get(ip)??{count:0,until:time+WINDOW};
+  const ip=createHash('sha256').update(salt).update(clientAddress(req,trustProxyHops)).digest('hex');const rate=rates.get(ip)??{count:0,until:time+WINDOW};
   const limited=r=>r.count>=8||globalCount>=60||rates.size>=4096;
   if(limited(rate))return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
   let rawPayload,payload;try{rawPayload=await readContact(req);payload=contactPayload(rawPayload)}catch(e){return fail(e.message==='TOO_LARGE'?413:e.message==='TIMEOUT'?408:400,e.message==='TOO_LARGE'?'TOO_LARGE':e.message==='TIMEOUT'?'REQUEST_TIMEOUT':'INVALID_BODY','Check your entry and try again.');}
@@ -77,8 +81,8 @@ function contactReceiver({service,now}){
 }
 
 /** Public static site plus a bounded server-side enquiry receiver. No application sign-in sessions. */
-export function createPublicServer({root=fileURLToPath(new URL('./.public-runtime/',import.meta.url)),hosts=[],directConnection={},contactNow=Date.now}={}){
- const allowed=new Set([...DEFAULT_HOSTS,...hosts].map(normalHost).filter(Boolean));const base=path.resolve(root);const receiveContact=contactReceiver({service:createDirectService({...directConnection,now:contactNow}),now:contactNow});
+export function createPublicServer({root=fileURLToPath(new URL('./.public-runtime/',import.meta.url)),hosts=[],directConnection={},contactNow=Date.now,trustProxyHops=0}={}){
+ const allowed=new Set([...DEFAULT_HOSTS,...hosts].map(normalHost).filter(Boolean));const base=path.resolve(root);const receiveContact=contactReceiver({service:createDirectService({...directConnection,now:contactNow}),now:contactNow,trustProxyHops});
  const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','SAMEORIGIN');
   const head=req.method==='HEAD';const apiPath=(req.url||'/').split('?')[0];if(apiPath==='/api/enquiries'||apiPath==='/api/enquiries/status'){const host=normalHost(req.headers.host);if(!host||!allowed.has(host)){reply(res,400,'Unknown host');return}try{await receiveContact(req,res,host,apiPath)}catch{contactReply(res,503,{error:{code:'CONTACT_UNAVAILABLE',message:'Online enquiries are unavailable. Please email info@leanovaopexsolutions.com.'}})}return;}if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');reply(res,405,'Method not allowed');return;}
