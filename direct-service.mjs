@@ -2,7 +2,9 @@ import {DataverseEnquiryConnector,ConnectorError,createEnquiryOperation} from '.
 // Dataverse identities are GUIDs, not restricted RFC UUID versions.
 const guid=value=>typeof value==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)&&value!=='00000000-0000-0000-0000-000000000000';
 function json(response){if(response.status!==200||!/^application\/json(?:;|$)/i.test(response.headers['content-type']??''))throw new ConnectorError('PREFLIGHT_FAILED');try{return JSON.parse(response.body);}catch{throw new ConnectorError('PREFLIGHT_FAILED');}}
-export function createDirectService({enabled=false,config,expectedApplicationUserId,expectedOrganizationId,tokenProvider,transport,now=Date.now,cacheMs=60000,timeoutMs=10000}={}){
+export function createDirectService({enabled=false,config,expectedApplicationUserId,expectedOrganizationId,tokenProvider,transport,now=Date.now,cacheMs=60000,timeoutMs=10000,draftSink=null}={}){
+ // The optional local lead-draft sink is used only while the Dynamics connector is off: one destination per enquiry.
+ if(enabled!==true&&draftSink)return{available:()=>draftSink.available(),accept:(envelope,options)=>draftSink.accept(envelope,options)};
  if(!Number.isInteger(cacheMs)||cacheMs<1000||cacheMs>300000)throw new ConnectorError('INVALID_READINESS_CACHE');
  let connector=null;
  if(enabled===true){if(!guid(expectedApplicationUserId)||!guid(expectedOrganizationId))throw new ConnectorError('PREFLIGHT_IDENTITY_REQUIRED');connector=new DataverseEnquiryConnector({config,tokenProvider,transport,now,timeoutMs});}
