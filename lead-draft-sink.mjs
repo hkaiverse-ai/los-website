@@ -37,6 +37,7 @@ export function createLeadDraftSink({dir,publicRoot,now=Date.now}={}){
  const base=path.resolve(dir);
  if(publicRoot){const pub=path.resolve(publicRoot);if(base===pub||base.startsWith(pub+path.sep)||pub.startsWith(base+path.sep))throw new ConnectorError('PRIVATE_DIRECTORY_REQUIRED');}
  async function available(){try{if(!(await stat(base)).isDirectory())return false;await access(base,constants.W_OK);return true;}catch{return false;}}
+ async function syncDirectory(){const dirHandle=await open(base,'r');try{await dirHandle.sync();}finally{await dirHandle.close();}}
  async function accept(envelope,{signal}={}){
   const requestId=String(envelope?.requestId||'').toLowerCase();
   if(envelope?.schema!=='leanova.enquiry.v1'||!UUID.test(requestId)||!envelope.enquiry)throw new ConnectorError('INVALID_ENVELOPE');
@@ -49,10 +50,14 @@ export function createLeadDraftSink({dir,publicRoot,now=Date.now}={}){
    // link() is atomic and refuses an existing name: a reader never sees a partial file, and one
    // request ID can never overwrite another enquiry.
    await link(temp,final);
+   // The new name lives in the directory: sync it too, so a crash after the 202 cannot lose the file.
+   await syncDirectory();
   }catch(error){
    if(error?.code==='EEXIST'){
     let prior;try{prior=JSON.parse(await readFile(final,'utf8'));}catch{throw new ConnectorError('ACCEPTANCE_UNCONFIRMED',{uncertain:true});}
     if(prior?.website?.payloadSha256!==draft.website.payloadSha256)throw new ConnectorError('REQUEST_ID_CONFLICT');
+    // The first request may not have synced yet; confirm the name is durable before acknowledging.
+    try{await syncDirectory();}catch{throw new ConnectorError('ACCEPTANCE_UNCONFIRMED',{uncertain:true});}
     return{status:'accepted',requestId,replay:true};
    }
    throw new ConnectorError('CONTACT_UNAVAILABLE',{retryable:true});
