@@ -49,11 +49,16 @@ function contactReceiver({service,now}){
   const time=now();if(time-globalWindow>=WINDOW){globalWindow=time;globalCount=0}
   for(const [key,value]of rates)if(value.until<=time)rates.delete(key);
   const ip=createHash('sha256').update(salt).update(req.socket.remoteAddress||'unknown').digest('hex');const rate=rates.get(ip)??{count:0,until:time+WINDOW};
-  if(rate.count>=8||globalCount>=60||rates.size>=4096)return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
-  rate.count++;rates.set(ip,rate);globalCount++;
+  const limited=r=>r.count>=8||globalCount>=60||rates.size>=4096;
+  if(limited(rate))return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
   let rawPayload,payload;try{rawPayload=await readContact(req);payload=contactPayload(rawPayload)}catch(e){return fail(e.message==='TOO_LARGE'?413:e.message==='TIMEOUT'?408:400,e.message==='TOO_LARGE'?'TOO_LARGE':e.message==='TIMEOUT'?'REQUEST_TIMEOUT':'INVALID_BODY','Check your entry and try again.');}
   if(typeof rawPayload?.email==='string'&&rawPayload.email.trim().length>100)return fail(400,'EMAIL_TOO_LONG','Use an email address of 100 characters or fewer. Your details are still in the form.');
   if(!payload)return fail(400,'INVALID_ENQUIRY','Check your name, email, service and message.');
+  // Only well-formed enquiries spend the rate budget, so junk posts cannot lock out valid visitors.
+  // Re-checked after the body read because concurrent requests may have spent it meanwhile.
+  const current=rates.get(ip)??rate;
+  if(limited(current))return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
+  current.count++;rates.set(ip,current);globalCount++;
   const pending=requestId.toLowerCase();
   if(inflight.has(pending))return fail(409,'REQUEST_PENDING','This request is still being checked. Please wait before retrying.');
   inflight.add(pending);
