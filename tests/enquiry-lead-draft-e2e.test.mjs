@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import net from 'node:net';
+import os from 'node:os';
+import path from 'node:path';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {mkdtemp,readdir,readFile,rm} from 'node:fs/promises';
+import {mount} from './contact-fixture.mjs';
+
+// End to end on this machine only: the actual contact.js runs against the actual production
+// entry point (start.mjs), whose only enquiry destination is a temporary lead-draft directory.
+// Synthetic visitor: example.com address and a 555 number. Nothing leaves 127.0.0.1.
+const HOST='sales.leanovaopexsolutions.com';
+function call(port,url,options={}){return new Promise((resolve,reject)=>{const body=options.body;const headers={Host:HOST,...(options.headers||{})};if(options.method==='POST')headers.Origin='https://'+HOST;if(body)headers['Content-Length']=Buffer.byteLength(body);const req=http.request({host:'127.0.0.1',port,path:url,method:options.method||'GET',headers},res=>{const chunks=[];res.on('data',x=>chunks.push(x));res.on('end',()=>{const text=Buffer.concat(chunks).toString();resolve({status:res.statusCode,ok:res.statusCode>=200&&res.statusCode<300,json:async()=>JSON.parse(text)});});});req.on('error',reject);req.end(body);});}
+async function until(check){for(let i=0;i<300;i++){if(await check())return;await new Promise(r=>setTimeout(r,10));}assert.fail('condition not reached');}
+async function startSite(env){
+ const probe=net.createServer();await new Promise(r=>probe.listen(0,'127.0.0.1',r));const port=probe.address().port;await new Promise(r=>probe.close(r));
+ const child=spawn(process.execPath,['start.mjs'],{cwd:fileURLToPath(new URL('../',import.meta.url)),env:{...process.env,PORT:String(port),DIRECT_DYNAMICS_ENABLED:'false',...env},stdio:['ignore','pipe','pipe']});
+ let output='';child.stdout.on('data',x=>output+=x);child.stderr.on('data',x=>output+=x);const exited=new Promise(r=>child.on('exit',r));
+ await until(async()=>{try{return(await call(port,'/healthz')).status===200;}catch{return false;}});
+ return{port,get output(){return output;},async stop(){child.kill('SIGTERM');await exited;}};
+}
+function page(port){return mount({hostname:HOST,transport:(url,options)=>call(port,url,options)});}
+function fillVisitor(p){p.fill();p.get('name').value='Test Visitor';p.get('email').value='visitor@example.com';p.get('phone').value='555-0100';}
+
+test('as shipped (no destination switched on) the form stays unavailable and offers the email draft',async()=>{
+ const site=await startSite({LEAD_DRAFT_SINK_ENABLED:''});
+ try{const p=page(site.port);await until(()=>p.get('submit-btn').hidden===true&&p.get('email-enquiry').hidden===false);
+  assert.match(p.get('contact-availability').textContent,/currently unavailable/);}
+ finally{await site.stop();}
+});
+
+test('form submit reaches the server route and lands as a lead_draft.v1 file; the visitor sees the success state with that reference',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'leanova-e2e-drafts-'));
+ const site=await startSite({LEAD_DRAFT_SINK_ENABLED:'true',LEAD_DRAFT_DIR:dir});
+ try{
+  const p=page(site.port);await until(()=>/Online enquiries are available/.test(p.get('contact-availability').textContent));
+  assert.equal(p.get('submit-btn').hidden,false);assert.equal(p.get('submit-btn').disabled,false);
+  assert.match(p.get('contact-availability').textContent,/Online enquiries are available/);
+  fillVisitor(p);p.submit();
+  await until(()=>p.get('result').hidden===false);
+  const reference=p.get('enquiry-reference').textContent.replace('Request reference: ','');
+  assert.equal(p.get('enq').hidden,true);assert.equal(p.get('send-err').hidden,true);
+  assert.deepEqual(await readdir(dir),[reference+'.json']);
+  const draft=JSON.parse(await readFile(path.join(dir,reference+'.json'),'utf8'));
+  assert.equal(draft.schema,'leanova.lead_draft.v1');assert.equal(draft.source,'website');
+  assert.deepEqual(draft.contact,{type:'email',value:'visitor@example.com'});assert.equal(draft.website.enquiry.phone,'555-0100');
+  assert.equal(draft.consent.given,true);
+  assert.doesNotMatch(site.output,/visitor@example\.com|555-0100|Test Visitor/,'logs carry no visitor details');
+ }finally{await site.stop();await rm(dir,{recursive:true,force:true});}
+});
+
+test('if the destination fails after the page loaded, the visitor keeps their details and is not told it was received',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'leanova-e2e-drafts-'));
+ const site=await startSite({LEAD_DRAFT_SINK_ENABLED:'true',LEAD_DRAFT_DIR:dir});
+ try{
+  const p=page(site.port);await until(()=>/Online enquiries are available/.test(p.get('contact-availability').textContent));
+  await rm(dir,{recursive:true,force:true});
+  fillVisitor(p);p.submit();
+  await until(()=>p.get('send-err').hidden===false);
+  assert.equal(p.get('result').hidden,true);assert.equal(p.get('enq').hidden,false);
+  assert.match(p.get('send-err').textContent,/could not confirm/i);
+  assert.equal(p.get('email').value,'visitor@example.com');assert.equal(p.get('name').value,'Test Visitor');
+ }finally{await site.stop();await rm(dir,{recursive:true,force:true});}
+});
