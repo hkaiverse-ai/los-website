@@ -104,8 +104,8 @@
 
   var onlineAvailable=null,lastSubmission=null;
   var resultHeading=$('result').querySelector('h3'),resultCopy=$('result').querySelector('p');
-  resultHeading.textContent='Enquiry accepted for processing';
-  resultCopy.textContent='Your enquiry was accepted for processing. Email delivery is not yet confirmed. Keep the request reference below.';
+  resultHeading.textContent='Thank you. We have your enquiry.';
+  resultCopy.textContent='It is saved with our team. We do not send an email copy yet, so keep the reference below. For anything urgent, WhatsApp or call +91 94918 87419.';
   var reference=document.createElement('p');reference.id='enquiry-reference';$('result').insertBefore(reference,$('again'));
   function readiness(available) {
     onlineAvailable = available === true;
@@ -201,7 +201,7 @@
 
     sending = true;
     var btn = $('submit-btn');
-    btn.disabled = true; btn.textContent = 'Checking acceptance\u2026';
+    btn.disabled = true; btn.textContent = 'Sending\u2026';
 
     /* Remember exactly what was sent. If the visitor edits the form while the
        request is in flight, a late reply must not wipe those edits. */
@@ -235,7 +235,7 @@
         /* Sent, but keep what the visitor has typed since. */
         sendError('');
         var ok = $('send-ok');
-        ok.textContent = 'Your enquiry was accepted for processing. Delivery is not confirmed. You have since edited the form; submit those changes separately. Reference: '+requestId;
+        ok.textContent = 'Thank you, we have your enquiry. We do not send an email copy yet. You have since edited the form; send those changes separately. Reference: '+requestId;
         ok.hidden = false;
         return;
       }
