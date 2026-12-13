@@ -27,7 +27,7 @@ test('only approved topic and fragment enums survive; current hash changes are b
  const m=mount({search:'?solution=sales'});await m.ready(false);for(const hash of ['#experts','#project','#review','#asf']){m.hash(hash);assert.equal(m.get('hosted-enquiry-link').href,target+'?solution=sales'+hash);}m.hash('#project?email=private');assert.equal(m.get('hosted-enquiry-link').href,target+'?solution=sales#project');
 });
 test('real anchor explicitly isolates its new tab and suppresses referrer data',()=>{
- const html=readFileSync(new URL('../contact.html',import.meta.url),'utf8');const link=html.match(/<a\b[^>]*id="hosted-enquiry-link"[^>]*>/)?.[0];assert.ok(link);for(const attr of ['target="_blank"','rel="noopener noreferrer"','referrerpolicy="no-referrer"','aria-describedby="hosted-enquiry-note"'])assert.ok(link.includes(attr),attr);assert.match(html,/Opens in a new tab\. Details entered here are not transferred\./);
+ const html=readFileSync(new URL('../contact.html',import.meta.url),'utf8');const link=html.match(/<a\b[^>]*id="hosted-enquiry-link"[^>]*>/)?.[0];assert.ok(link);for(const attr of ['target="_blank"','rel="noopener noreferrer"','referrerpolicy="no-referrer"','aria-describedby="hosted-enquiry-note"'])assert.ok(link.includes(attr),attr);assert.match(html,/Opens in a new tab\. Your entries stay on this page\./);
 });
 
 test('selected enquiry tabs update the hosted mode and preserve the current draft',async()=>{

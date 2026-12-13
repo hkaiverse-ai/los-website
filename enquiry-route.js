@@ -1,15 +1,23 @@
 (function () {
   'use strict';
   var MAIN = ['leanovaopexsolutions.com', 'www.leanovaopexsolutions.com'];
+  var WORKSPACE = ['sales','inventory','store'].map(function (name) { return name + '.leanovaopexsolutions.com'; });
+  var HOSTS = MAIN.concat(WORKSPACE);
+  var CONTACT = ['/contact.html','/contact'];
+  var EXAMPLES = ['/sales.html','/inventory.html','/store.html'];
   var TARGET = 'https://sales.leanovaopexsolutions.com/contact.html';
   var TOPICS = ['hospital','inventory','sales','store','procurement','voice','lean','automation','foundry','diagnostic','service'];
   var MODES = ['#experts','#project','#review','#asf'];
   var CHANNELS = ['google','bing','linkedin','meta','facebook','instagram'];
-  function destination(input) {
+  function knownUrl(input) {
     var url;
     try { url = new URL(input, location.href); } catch (_) { return null; }
-    if (url.protocol !== 'https:' || !MAIN.includes(url.hostname) || url.port ||
-        url.username || url.password || !['/contact.html','/contact'].includes(url.pathname)) return null;
+    return url.protocol === 'https:' && HOSTS.includes(url.hostname) && !url.port &&
+      !url.username && !url.password ? url : null;
+  }
+  function destination(url) {
+    if (!CONTACT.includes(url.pathname)) return null;
+    if (!MAIN.includes(url.hostname) && !MAIN.includes(location.hostname) && url.hostname !== location.hostname) return null;
     var query = new URLSearchParams();
     var topic = url.searchParams.get('solution');
     if (TOPICS.includes(topic)) query.set('solution', topic);
@@ -27,15 +35,29 @@
       var channel = channels.length === 1 ? channels[0].toLowerCase() : '';
       if (CHANNELS.includes(channel)) query.set('utm_source', channel);
     }
-    return TARGET + (query.size ? '?' + query.toString() : '') + (MODES.includes(url.hash) ? url.hash : '');
+    var target = MAIN.includes(url.hostname) ? TARGET : url.origin + '/contact.html';
+    return target + (query.size ? '?' + query.toString() : '') + (MODES.includes(url.hash) ? url.hash : '');
   }
-  if (!MAIN.includes(location.hostname)) return;
+  if (!HOSTS.includes(location.hostname)) return;
   // This parser-blocking script runs in the head, before any enquiry fields exist.
   // Never schedule a later redirect that could discard a visitor's typed draft.
-  var direct = destination(location.href);
-  if (direct) { location.replace(direct); return; }
+  var here = knownUrl(location.href);
+  if (!here) return;
+  if (CONTACT.includes(here.pathname)) {
+    if (MAIN.includes(here.hostname)) location.replace(destination(here));
+    return;
+  }
   function rewrite(link) {
-    var target = destination(link.href);
+    var url = knownUrl(link.href);
+    if (!url) return;
+    var target = destination(url);
+    // Keep a bounded post hint on plain workspace entry links, so a visitor can
+    // try the example first and still carry the same hint into their enquiry.
+    // Never rewrite sample record links, external URLs, or links with their own query.
+    if (!target && (EXAMPLES.includes(url.pathname) || (WORKSPACE.includes(url.hostname) && url.pathname === '/')) && !url.search) {
+      var campaign = globalThis.leanovaOrganicPost?.(here.search);
+      if (campaign) { url.search = campaign.toString(); target = url.href; }
+    }
     if (target) { link.href = target; link.removeAttribute('target'); link.referrerPolicy = 'no-referrer'; }
   }
   document.addEventListener('DOMContentLoaded', function () {

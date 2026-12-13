@@ -82,7 +82,7 @@ test('unhydrated desktop and mobile anchor markup remains an ordinary, contextua
   'contact.html?solution=inventory#project','contact.html?solution=inventory#project',
  ]);
  assert.match(read('inventory-for-distributors.html'),/<meta name="viewport" content="width=device-width,\s*initial-scale=1(?:,|")/);
- for(const [file,target] of [['index.html','enquiry-route.js?v=2'],['inventory-for-distributors.html','enquiry-route.js?v=2'],['contact.html','enquiry-route.js?v=2']]){
+ for(const [file,target] of [['index.html','enquiry-route.js?v=3'],['inventory-for-distributors.html','enquiry-route.js?v=3'],['contact.html','enquiry-route.js?v=3']]){
   const scriptTags=[...read(file).matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1]);
   assert.ok(scriptTags.indexOf('organic-post.js?v=1')>=0 && scriptTags.indexOf('organic-post.js?v=1')<scriptTags.indexOf(target),file);
  }
