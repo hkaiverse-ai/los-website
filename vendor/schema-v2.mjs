@@ -68,6 +68,11 @@ export function projection(input,ids,c){
  if(c.receipt.formId)target.searchParams.set('extraqs','formid='+c.receipt.formId);
  const link=target.href;
  const suffix='\n\nSummary only. Full enquiry: '+link;
- const summary=[e.message,'Services: '+e.services.join(', '),'Enquiry type: '+e.type,'Country: '+e.country,'Source: '+e.source,'Page: '+e.page,'Timeline: '+e.timeline,'Business size: '+e.size].join('\n');
+ // Do not clip the approved post hint out of the salesperson's summary when
+ // the free-form enquiry is long. The immutable receipt always has the full Page.
+ const tagged=(e.source==='instagram'&&/(?:[?&])social_ref=ig-20\d{6}-\d{2}$/.test(e.page))||
+   (e.source==='facebook'&&/(?:[?&])social_ref=fb-20\d{6}-\d{2}$/.test(e.page));
+ const attribution=tagged?['Source: '+e.source,'Page: '+e.page]:[];
+ const summary=[...attribution,e.message,'Services: '+e.services.join(', '),'Enquiry type: '+e.type,'Country: '+e.country,...(tagged?[]:['Source: '+e.source,'Page: '+e.page]),'Timeline: '+e.timeline,'Business size: '+e.size].join('\n');
  return {lead:{name:display(e.name,50),topic:'Website enquiry '+input.requestId,email:e.email,company:display(e.org,100),phone:e.phone,description:prefix(summary,2000-suffix.length)+suffix},task:{subject:'Follow up website enquiry',description:'Review the complete enquiry and contact the prospect using their provided details.\nFull enquiry: '+link}};
 }

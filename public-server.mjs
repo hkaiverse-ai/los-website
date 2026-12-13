@@ -20,6 +20,20 @@ function reply(res,status,message,head=false){const text=message+'\n';res.writeH
 const CONTACT_LIMIT=16*1024,WINDOW=15*60*1000;
 const SERVICES=new Set(["Workflow & business process automation", "CRM systems & integrations", "Document processing", "Dashboards & reporting", "AI agents & assistants", "AI-enabled operations", "Website development", "Website maintenance & support", "Custom business software", "Online payments & bookings", "Cloud setup & hosting", "AI-generated video", "Digital transformation", "Lean transformation", "Operational excellence", "Productivity improvement", "Quality excellence", "Training & capability development", "ASF™ framework review", "ASF™ Analysis Workspace pilot", "Something else"]);
 function contactReply(res,status,body){res.writeHead(status,{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(JSON.stringify(body));}
+// Keep the branded form's first-party reference in its existing Page field.
+const CONTACT_TOPICS=new Set(['hospital','inventory','sales','store','procurement','voice','lean','automation','foundry','diagnostic','service']);
+function boundedContactPage(page,source){
+ const route=page.split(/[?#]/,1)[0];
+ if(route!=='/contact.html'&&route!=='/contact')return page;
+ const original=new URL(page,'https://example.invalid').searchParams;
+ const safe=new URLSearchParams();
+ const topic=original.get('solution');
+ if(original.getAll('solution').length===1&&CONTACT_TOPICS.has(topic))safe.set('solution',topic);
+ const ref=original.get('social_ref')||'';
+ const postPrefix=source==='instagram'?'ig-':source==='facebook'?'fb-':'';
+ if(postPrefix&&ref.startsWith(postPrefix)&&original.getAll('social_ref').length===1&&/^(?:ig|fb)-20\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])-(?:0[1-9]|[1-9]\d)$/.test(ref))safe.set('social_ref',ref);
+ return route+(safe.toString()?'?'+safe.toString():'');
+}
 function contactPayload(value){
  if(!value||typeof value!=='object'||Array.isArray(value))return null;
  const limits={type:20,name:100,email:254,org:160,country:100,phone:40,message:4000,source:40,page:300,timeline:100,size:100,hp:100};
@@ -31,6 +45,7 @@ function contactPayload(value){
  // Service labels originate in the public form; not executable or routing input.
  out.services=[...new Set(value.services.map(v=>v.trim()))];if(out.services.some(v=>!v))return null;
  if(out.page&&!/^\/[A-Za-z0-9_./?=&%#-]*$/.test(out.page))return null;
+ out.page=boundedContactPage(out.page,out.source);
  return out;
 }
 function readContact(req){return new Promise((resolve,reject)=>{let size=0,parts=[];const timer=setTimeout(()=>fail('TIMEOUT'),8000);timer.unref?.();function clear(){clearTimeout(timer);req.off('data',data);req.off('end',end);req.off('error',fail);req.off('aborted',aborted)}function fail(code){clear();req.resume();reject(Error(typeof code==='string'?code:'INVALID_BODY'))}function aborted(){fail('INVALID_BODY')}function data(chunk){size+=chunk.length;if(size>CONTACT_LIMIT){fail('TOO_LARGE');return}parts.push(chunk)}function end(){clear();try{resolve(JSON.parse(Buffer.concat(parts).toString('utf8')))}catch{reject(Error('INVALID_BODY'))}}req.on('data',data);req.on('end',end);req.on('error',fail);req.on('aborted',aborted)});}

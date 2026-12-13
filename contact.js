@@ -1,6 +1,8 @@
 (function () {
   var ENDPOINT = '/api/enquiries';
   var HOSTED_FORM = 'https://sales.leanovaopexsolutions.com/contact.html';
+  var campaign = globalThis.leanovaOrganicPost?.(location.search);
+  var ORGANIC_POST = campaign?.get('utm_content') || '';
   /* Source is a channel hint, not verified attribution. Never copy free-form campaign values. */
   function leadSource() {
     var source = new URLSearchParams(location.search).get('utm_source');
@@ -43,9 +45,12 @@
   function updateHostedEnquiryLink() {
     var link = $('hosted-enquiry-link');
     if (!link) return;
-    // Carry only existing, bounded topic/mode choices. Never copy form fields,
-    // campaign values, return URLs or arbitrary query/fragment content.
-    var href = HOSTED_FORM + (context ? '?solution=' + encodeURIComponent(solution) : '');
+    // Carry only approved topic/mode and the fixed organic campaign tuple.
+    // No form fields, unrelated query values, return URLs or raw fragments.
+    var query = new URLSearchParams();
+    if (context) query.set('solution', solution);
+    if (campaign) campaign.forEach(function (value, key) { query.set(key, value); });
+    var href = HOSTED_FORM + (query.toString() ? '?' + query.toString() : '');
     var hash = mode === 'project' && ['#review', '#asf'].includes(location.hash) ? location.hash : '#' + mode;
     href += hash;
     link.href = href;
@@ -112,6 +117,7 @@
     $('submit-btn').disabled = !onlineAvailable;
     $('submit-btn').hidden = !onlineAvailable;
     $('email-enquiry').hidden = onlineAvailable;
+    $('copy-enquiry').hidden = onlineAvailable;
     var hosted = $('hosted-enquiry');
     var mainFallback = !onlineAvailable && hosted &&
       ['leanovaopexsolutions.com', 'www.leanovaopexsolutions.com'].includes(location.hostname);
@@ -132,7 +138,7 @@
     .then(function(r) { if (!r.ok) throw new Error('STATUS_UNAVAILABLE'); return r.json(); })
     .then(function(v) { readiness(v && v.available === true); })
     .catch(function() { readiness(false); });
-  $('email-enquiry').addEventListener('click', function () {
+  function prepareDraft(openMail) {
     if (onlineAvailable !== false || $('botcheck').checked) return;
     var message = $('msg').value.trim();
     $('msg-err').textContent = 'Tell us briefly what you need.';
@@ -146,7 +152,8 @@
       ['Topics', services().join(', ')],
       ['Locations affected', locationsHint()],
       ['Starting point', context ? context[0] : ''],
-      ['Source (channel hint)', SOURCE]
+      ['Source (channel hint)', SOURCE],
+      ['Social post (unverified reference)', ORGANIC_POST]
     ];
     lines.push(['Timeline', $('timeline').value]);
     if (mode === 'project') lines.push(['Organisation size', $('size').value]);
@@ -159,20 +166,25 @@
     var href = '';
     try { href = to + encodeURIComponent(details); } catch (_) { /* Copy the details if URL encoding fails. */ }
     note.hidden = false;
+    copy.hidden = false;
+    copyText.value = details;
+    if (!openMail) {
+      note.textContent = 'Copy the text below into your email or the online form. Nothing has been sent.';
+      copyText.focus();
+      return;
+    }
     // Keep the complete details available rather than handing mobile mail apps
     // an overlong URL or silently shortening a customer's enquiry.
     if (!href || href.length > 1800) {
       note.textContent = 'For a longer enquiry, copy the full text below and paste it into your email. Nothing has been sent.';
-      copy.hidden = false;
-      copyText.value = details;
       copyText.focus();
       return;
     }
     note.textContent = 'Review and send the draft in your email app. If it does not open, copy your enquiry below.';
-    copy.hidden = false;
-    copyText.value = details;
     location.href = href;
-  });
+  }
+  $('email-enquiry').addEventListener('click', function () { prepareDraft(true); });
+  $('copy-enquiry').addEventListener('click', function () { prepareDraft(false); });
   var sending = false;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
@@ -194,7 +206,7 @@
     var name = $('name').value.trim(), email = $('email').value.trim(), org = $('org').value.trim();
     var picked = services();
     if ($('botcheck').checked) return;
-    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:(locationsHint() ? 'Locations affected: '+locationsHint()+'\n\n' : '')+message,source:SOURCE,page:location.pathname+(context?'?solution='+encodeURIComponent(solution):''),timeline:$('timeline').value,size:mode==='project'?$('size').value:'',hp:''};
+    var data = {type:mode,name:name,email:email,org:org,country:$('country').value.trim(),phone:$('phone').value.trim(),services:picked,message:(locationsHint() ? 'Locations affected: '+locationsHint()+'\n\n' : '')+message,source:SOURCE,page:location.pathname+(context?'?solution='+encodeURIComponent(solution):'')+(ORGANIC_POST?(context?'&':'?')+'social_ref='+ORGANIC_POST:''),timeline:$('timeline').value,size:mode==='project'?$('size').value:'',hp:''};
     var encoded=JSON.stringify(data);
     if(!lastSubmission||lastSubmission.body!==encoded)lastSubmission={body:encoded,id:crypto.randomUUID()};
     var requestId=lastSubmission.id;

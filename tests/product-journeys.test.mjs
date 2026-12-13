@@ -20,6 +20,8 @@ test('rendered controls carry hospital requests into the log and restrict the go
   vm.runInContext(fs.readFileSync(new URL('../journey-engine.js',import.meta.url),'utf8'),ui);
   vm.runInContext(fs.readFileSync(new URL('../product-journeys.js',import.meta.url),'utf8'),ui);
   assert.match(panel.innerHTML,/Hospital AI receptionist/);
+  assert.match(panel.innerHTML,/Request a consultation/);
+  assert.doesNotMatch(panel.innerHTML,/Book a consultation/);
   const action=(name,value)=>handlers.click({target:{closest:selector=>selector==='[data-journey]'?null:{dataset:{pjAction:name,pjValue:value}}}});
   action('slot','Monday · 10:30');action('request');assert.match(panel.innerHTML,/H-104/);assert.match(panel.innerHTML,/Reception review/);assert.match(feedback.textContent,/No appointment/);
   handlers.click({target:{closest:selector=>selector==='[data-journey]'?tabs[1]:null}});
