@@ -28,9 +28,21 @@
       if (connectedMsg) show('acct-ok', connectedMsg + ' is now connected. You can sign in with it next time.');
       $('acct-who').innerHTML = '<p class="acct-name">' + esc(a.user.name || 'Signed in') + '</p><p class="small muted">' + esc(a.user.email) + '</p>';
       $('acct-body').hidden = false;
+      if (a.stateless) { simple(a); return; }
       render(a);
       passwordForm(a);
     });
+  }
+
+  // The live site keeps no accounts: the sign-in is only a signed cookie in this browser.
+  // So there is nothing to connect, no password and nothing to delete; only Sign out.
+  function simple(a) {
+    var p = (a.connected || [])[0], label = { google: 'Google', microsoft: 'Microsoft' }[p] || '';
+    $('idp-section').hidden = true;
+    $('pw-section').hidden = true;
+    var del = $('acct-delete'); if (del) del.hidden = true;
+    $('acct-end-h').textContent = 'Sign out';
+    if (label) $('acct-who').innerHTML += '<p class="small muted">Signed in with ' + esc(label) + '. Leanova does not keep an account for you: signing out removes it from this browser.</p>';
   }
 
   function render(a) {

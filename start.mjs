@@ -6,6 +6,7 @@ import {createPublicServer} from './public-server.mjs';
 import {createRestrictedFetchTransport} from './vendor/transport.mjs';
 import {createFederatedTokenProvider} from './federated-identity.mjs';
 import {leadDraftSinkFromEnv} from './lead-draft-sink.mjs';
+import {createSignIn} from './signin.mjs';
 const publicRoot=fileURLToPath(new URL('./.public-runtime/',import.meta.url));
 await verifyPublic(publicRoot);
 // The file contains reviewed metadata/IDs, not browser input or credentials. Mount it outside public/.
@@ -22,6 +23,8 @@ let directConnection={};try{directConnection=await connection();}catch{console.w
 // Optional local lead-draft files (off by default). Ignored while the Dynamics connector is enabled.
 if(directConnection.enabled!==true&&process.env.DIRECT_DYNAMICS_ENABLED!=='true'){try{const draftSink=leadDraftSinkFromEnv(process.env,{publicRoot});if(draftSink)directConnection={draftSink};}catch{console.warn('Lead draft directory is not usable; online submission remains unavailable.');}}
 else if(process.env.LEAD_DRAFT_SINK_ENABLED==='true')console.warn('Lead draft sink ignored because the Dynamics connector is enabled.');
-let server;try{server=createPublicServer({root:publicRoot,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),directConnection});}catch{console.warn('Direct enquiry metadata is not ready; online submission remains unavailable.');server=createPublicServer({root:publicRoot,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean)});}
+// Optional Google / Microsoft sign-in (off unless SIGNIN_ENABLED=true with provider settings).
+const signIn=createSignIn();if(signIn)console.log('Website sign-in is on.');
+let server;try{server=createPublicServer({root:publicRoot,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),directConnection,signIn});}catch{console.warn('Direct enquiry metadata is not ready; online submission remains unavailable.');server=createPublicServer({root:publicRoot,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),signIn});}
 server.listen(Number(process.env.PORT||8080),'0.0.0.0',()=>console.log('Leanova website gateway listening.'));
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>process.exit(0)));

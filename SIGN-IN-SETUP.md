@@ -1,12 +1,43 @@
 # Current public deployment — 9 December 2026
 
-The public Leanova website runs as a **static marketing site on Azure Container Apps**. The deployed `Dockerfile` runs `public-server.mjs`; it does not include or run the optional account backend in `server/`. Website account APIs, provider callbacks and website sessions are **not enabled**. The header hides its sign-in entry when the account service is unavailable, and the account page explains this status.
+The public Leanova website runs as a **static marketing site on Azure Container Apps**. The deployed `Dockerfile` runs `public-server.mjs`; it does not include or run the optional account backend in `server/`. Google / Microsoft sign-in is optional and described below. When it is off, the header hides its sign-in entry and the account page explains this status.
 
 Sales, inventory and store pages describe services and show explicitly illustrative workflows. They are not authenticated customer workspaces. Use the contact page to request a walkthrough or discuss a configured workspace.
 
 Leanova Voice is a separate application at `https://leanova-voiceai.purplebeach-a3c08250.centralindia.azurecontainerapps.io`. Its authentication, provider registrations and callbacks belong to that application. The public marketing site does not sign visitors into Voice or HK products. Do not register marketing-site Google or Microsoft callbacks as a substitute for a product application's actual callback configuration.
 
-The optional website account server is retained as source and its tests still run. Enabling it would require a separately reviewed deployment, persistent account storage, provider configuration and end-to-end sign-in verification. No provider is claimed operational by the static deployment.
+## Google / Microsoft sign-in on the Container Apps site (added 22 December 2026)
+
+`signin.mjs` adds optional "Sign in with Google / Microsoft" to `public-server.mjs`. It is off unless the
+Container App has `SIGNIN_ENABLED=true`, a `SESSION_SECRET` of 32+ characters and at least one provider.
+
+- **Nothing is stored.** The site scales to zero and keeps no disk, so there is no account database. After
+  the provider confirms who the visitor is, their name, email and provider are kept only in an HMAC-signed,
+  HttpOnly, Secure, SameSite=Lax cookie for 30 days. "Sign out" clears it. No email/password, no Apple,
+  no connecting several providers, nothing to delete. `privacy.html#accounts` says the same.
+- **Only on leanovaopexsolutions.com** (`SIGNIN_HOSTS`). The provider apps accept only
+  `https://leanovaopexsolutions.com/auth/{google,microsoft}/callback`. Other hosts (service subdomains, the
+  `azurecontainerapps.io` address) answer as if sign-in were off, so sign-in works only once the domain
+  points at the Container App.
+- **Same provider apps as before:** Entra app "Leanova website" (multi-tenant + personal accounts) and the
+  Google Cloud project "Leanova Website" OAuth client. Their redirect URIs already include the addresses above.
+
+How the deploy sets it (`.github/workflows/azure-deploy.yml`, `scripts/aca_website_release.py`):
+
+| GitHub (Settings > Secrets and variables > Actions) | Kind | Becomes on the Container App |
+|---|---|---|
+| `WEBSITE_SIGNIN` = `true` (or `false` to switch off) | variable | `SIGNIN_ENABLED` |
+| `WEBSITE_GOOGLE_CLIENT_ID` | variable | `GOOGLE_CLIENT_ID` |
+| `WEBSITE_MICROSOFT_CLIENT_ID` | variable | `MICROSOFT_CLIENT_ID` (issuer `/common/v2.0`) |
+| `WEBSITE_SESSION_SECRET` | secret | Container App secret `website-session-secret` |
+| `WEBSITE_GOOGLE_CLIENT_SECRET` | secret | Container App secret `website-google-client-secret` |
+| `WEBSITE_MICROSOFT_CLIENT_SECRET` | secret | Container App secret `website-microsoft-client-secret` |
+
+Secret values only ever go into Container App secrets; the revision receives `secretref:` names. Changing
+`SESSION_SECRET` signs everyone out.
+
+The older account server in `server/` (accounts file, email + password, Apple) is retained as source and its
+tests still run; only `server/oidc.js` is shipped in the image.
 
 Deployment and daily revision reconciliation are defined in `.github/workflows/azure-deploy.yml` and `.github/workflows/website-revision-cleanup.yml`. These target Azure Container Apps, not Azure Web Apps.
 

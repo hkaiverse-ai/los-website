@@ -71,12 +71,13 @@ function contactReceiver({service,now}){
  };
 }
 
-/** Public static site plus a bounded server-side enquiry receiver. No application sign-in sessions. */
-export function createPublicServer({root=fileURLToPath(new URL('./.public-runtime/',import.meta.url)),hosts=[],directConnection={},contactNow=Date.now}={}){
+/** Public static site plus a bounded server-side enquiry receiver and, when signIn is given (see signin.mjs),
+    optional Google / Microsoft sign-in held only in a signed cookie. */
+export function createPublicServer({root=fileURLToPath(new URL('./.public-runtime/',import.meta.url)),hosts=[],directConnection={},contactNow=Date.now,signIn=null}={}){
  const allowed=new Set([...DEFAULT_HOSTS,...hosts].map(normalHost).filter(Boolean));const base=path.resolve(root);const receiveContact=contactReceiver({service:createDirectService({...directConnection,now:contactNow}),now:contactNow});
  const server=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','strict-origin-when-cross-origin');res.setHeader('X-Frame-Options','SAMEORIGIN');
-  const head=req.method==='HEAD';const apiPath=(req.url||'/').split('?')[0];if(apiPath==='/api/enquiries'||apiPath==='/api/enquiries/status'){const host=normalHost(req.headers.host);if(!host||!allowed.has(host)){reply(res,400,'Unknown host');return}try{await receiveContact(req,res,host,apiPath)}catch{contactReply(res,503,{error:{code:'CONTACT_UNAVAILABLE',message:'Online enquiries are unavailable. Please email info@leanovaopexsolutions.com.'}})}return;}if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');reply(res,405,'Method not allowed');return;}
+  const head=req.method==='HEAD';const apiPath=(req.url||'/').split('?')[0];if(signIn&&(apiPath.startsWith('/api/auth/')||apiPath.startsWith('/auth/'))){const host=normalHost(req.headers.host);if(!host||!allowed.has(host)){reply(res,400,'Unknown host',head);return}try{if(await signIn(req,res,host,apiPath))return}catch{if(!res.headersSent)contactReply(res,503,{error:{code:'SIGNIN_UNAVAILABLE',message:'Sign-in is not available right now.'}});return}}if(apiPath==='/api/enquiries'||apiPath==='/api/enquiries/status'){const host=normalHost(req.headers.host);if(!host||!allowed.has(host)){reply(res,400,'Unknown host');return}try{await receiveContact(req,res,host,apiPath)}catch{contactReply(res,503,{error:{code:'CONTACT_UNAVAILABLE',message:'Online enquiries are unavailable. Please email info@leanovaopexsolutions.com.'}})}return;}if(!['GET','HEAD'].includes(req.method)){res.setHeader('Allow','GET, HEAD');reply(res,405,'Method not allowed');return;}
   const raw=(req.url||'/').split('?')[0];
   // Health probes carry platform-specific Host values; this endpoint exposes no site or state.
   if(raw==='/healthz'){reply(res,200,'ok',head);return;}

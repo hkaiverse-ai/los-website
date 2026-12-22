@@ -83,10 +83,30 @@ jobs:
             --tag "${tag#*:}" --receipt "$RUNNER_TEMP/website-build.json")"
           printf 'image=%s.azurecr.io/leanova-website@%s\n' "$ACR" "$digest" >> "$GITHUB_OUTPUT"
           printf 'suffix=rel-%s-%s-%s\n' "${GITHUB_SHA:0:12}" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+      # Website Google / Microsoft sign-in (signin.mjs). Off unless the repository variable WEBSITE_SIGNIN
+      # is "true". Secret values go only into Container App secrets; the revision gets secretref: names.
+      - name: Store website sign-in secrets in the Container App
+        if: vars.WEBSITE_SIGNIN == 'true'
+        shell: bash
+        env:
+          SESSION_SECRET: ${{ secrets.WEBSITE_SESSION_SECRET }}
+          GOOGLE_SECRET: ${{ secrets.WEBSITE_GOOGLE_CLIENT_SECRET }}
+          MICROSOFT_SECRET: ${{ secrets.WEBSITE_MICROSOFT_CLIENT_SECRET }}
+        run: |
+          set -euo pipefail
+          test "${#SESSION_SECRET}" -ge 32
+          args=("website-session-secret=$SESSION_SECRET")
+          if [ -n "$GOOGLE_SECRET" ]; then args+=("website-google-client-secret=$GOOGLE_SECRET"); fi
+          if [ -n "$MICROSOFT_SECRET" ]; then args+=("website-microsoft-client-secret=$MICROSOFT_SECRET"); fi
+          az containerapp secret set --name leanova-website --resource-group leanova-prod-rg \
+            --subscription "$AZURE_SUBSCRIPTION_ID" --secrets "${args[@]}" --only-show-errors --output none
       - name: Deploy, verify branded routes and retire stale static revisions
         env:
           IMAGE: ${{ steps.image.outputs.image }}
           SUFFIX: ${{ steps.image.outputs.suffix }}
+          WEBSITE_SIGNIN: ${{ vars.WEBSITE_SIGNIN }}
+          WEBSITE_GOOGLE_CLIENT_ID: ${{ vars.WEBSITE_GOOGLE_CLIENT_ID }}
+          WEBSITE_MICROSOFT_CLIENT_ID: ${{ vars.WEBSITE_MICROSOFT_CLIENT_ID }}
         run: >-
           python3 scripts/aca_website_release.py deploy --image "$IMAGE" --suffix "$SUFFIX"
           --receipt "$RUNNER_TEMP/website-release.json"

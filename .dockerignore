@@ -8,6 +8,9 @@
 !direct-service.mjs
 !federated-identity.mjs
 !lead-draft-sink.mjs
+!signin.mjs
+!server/
+!server/oidc.js
 !scripts/
 !scripts/verify-public.mjs
 !scripts/build-public.mjs
