@@ -8,6 +8,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import os
 import re
 import subprocess
 import time
@@ -301,17 +302,53 @@ def cleanup(*, expected_serving: str | None = None,
             "history_deleted": False, "scale_changed": False}
 
 
+SIGNIN_SECRETS = ("website-session-secret", "website-google-client-secret", "website-microsoft-client-secret")
+
+
+def signin_env_args(env: dict[str, str] | None = None) -> list[str]:
+    """Website Google / Microsoft sign-in settings for the new revision (see signin.mjs).
+
+    WEBSITE_SIGNIN=true switches it on, =false switches it off, unset leaves the app as it is.
+    Secret values never appear here: the workflow stores them as Container App secrets first and
+    the revision only receives secretref: names. Client IDs are public identifiers.
+    """
+    env = os.environ if env is None else env
+    mode = env.get("WEBSITE_SIGNIN", "")
+    if mode == "false":
+        return ["--set-env-vars", "SIGNIN_ENABLED=false"]
+    if mode != "true":
+        return []
+    google = env.get("WEBSITE_GOOGLE_CLIENT_ID", "")
+    microsoft = env.get("WEBSITE_MICROSOFT_CLIENT_ID", "")
+    if google and not re.fullmatch(r"[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com", google):
+        raise Held("Unexpected Google client ID")
+    if microsoft and not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", microsoft):
+        raise Held("Unexpected Microsoft client ID")
+    if not (google or microsoft):
+        raise Held("Sign-in needs a Google or Microsoft client ID")
+    out = ["SIGNIN_ENABLED=true", "SIGNIN_HOSTS=leanovaopexsolutions.com",
+           "SESSION_SECRET=secretref:website-session-secret"]
+    if google:
+        out += ["GOOGLE_CLIENT_ID=" + google, "GOOGLE_CLIENT_SECRET=secretref:website-google-client-secret"]
+    if microsoft:
+        out += ["MICROSOFT_ISSUER=https://login.microsoftonline.com/common/v2.0",
+                "MICROSOFT_CLIENT_ID=" + microsoft,
+                "MICROSOFT_CLIENT_SECRET=secretref:website-microsoft-client-secret"]
+    return ["--set-env-vars", *out]
+
+
 def deploy(image: str, suffix: str) -> dict[str, Any]:
     if not re.fullmatch(re.escape(REGISTRY) + r"/leanova-website@sha256:[a-f0-9]{64}", image):
         raise Held("An exact image digest in the dedicated registry is required")
     if not re.fullmatch(r"rel-[a-f0-9]{12}-[1-9][0-9]*-[1-9][0-9]*", suffix):
         raise Held("Unexpected release identity")
+    settings = signin_env_args()  # checked before any Azure read or write
     before = ready_snapshot()
     if "@sha256:" not in before["image"]:
         raise Held("Rollback image must already be pinned by digest")
     expected = APP + "--" + suffix
     try:
-        az(["containerapp", "update", *SCOPE, "--image", image, "--revision-suffix", suffix])
+        az(["containerapp", "update", *SCOPE, "--image", image, "--revision-suffix", suffix, *settings])
         state = wait_ready(expected, image)
         routes = route_checks(state["fqdn"])
     except Exception as primary:

@@ -291,4 +291,22 @@ class GuardTests(unittest.TestCase):
         self.assertIn('sha256:', (ROOT/'scripts/aca_website_release.py').read_text())
 
 
+    def test_signin_settings_pass_only_secret_references(self):
+        self.assertEqual(m.signin_env_args({}), [])
+        self.assertEqual(m.signin_env_args({'WEBSITE_SIGNIN': 'false'}), ['--set-env-vars', 'SIGNIN_ENABLED=false'])
+        args = m.signin_env_args({'WEBSITE_SIGNIN': 'true',
+                                  'WEBSITE_GOOGLE_CLIENT_ID': '123-abc.apps.googleusercontent.com',
+                                  'WEBSITE_MICROSOFT_CLIENT_ID': '2548a947-87c8-400d-8a67-96d3afc50b4b',
+                                  'WEBSITE_SESSION_SECRET': 'must-never-appear'})
+        self.assertEqual(args[0], '--set-env-vars')
+        self.assertIn('SESSION_SECRET=secretref:website-session-secret', args)
+        self.assertIn('GOOGLE_CLIENT_SECRET=secretref:website-google-client-secret', args)
+        self.assertIn('MICROSOFT_CLIENT_SECRET=secretref:website-microsoft-client-secret', args)
+        self.assertNotIn('must-never-appear', ' '.join(args))
+        for bad in [{'WEBSITE_SIGNIN': 'true'},
+                    {'WEBSITE_SIGNIN': 'true', 'WEBSITE_GOOGLE_CLIENT_ID': 'x --set-env-vars A=B'},
+                    {'WEBSITE_SIGNIN': 'true', 'WEBSITE_MICROSOFT_CLIENT_ID': 'not-a-guid'}]:
+            with self.assertRaises(m.Held):
+                m.signin_env_args(bad)
+
 if __name__ == '__main__':unittest.main()
