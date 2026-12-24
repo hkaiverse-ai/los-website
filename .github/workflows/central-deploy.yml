@@ -1,0 +1,91 @@
+# Deploys the main website to ca-website-prod in the central Leanova Azure subscription.
+# azure-deploy.yml still deploys the sales, inventory and store addresses; the two are independent.
+# Skipped until the repository variable WEBSITE_CENTRAL_DEPLOY is "true" and WEBSITE_CENTRAL_CLIENT_ID
+# names a GitHub identity limited to AcrPush on the registry and Container Apps Contributor on this app.
+name: Deploy website to central Leanova Azure
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: leanova-website-central
+  cancel-in-progress: false
+env:
+  AZURE_SUBSCRIPTION_ID: 39d183e7-c116-44b8-ad77-a2332fa9b4d6
+  AZURE_TENANT_ID: f214f06c-e4f7-4c53-859b-06156190e798
+  REGISTRY: acrleanova22x6sd
+  GROUP: rg-leanova-platform-prod
+  APP: ca-website-prod
+jobs:
+  test:
+    if: vars.WEBSITE_CENTRAL_DEPLOY == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build:public
+      - run: npm run verify:public
+      - run: npm test
+      - run: node --test tests/*.test.mjs
+      - run: npm run test:gateway
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: leanova-central
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Refuse stale source before credentials
+        run: test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.WEBSITE_CENTRAL_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+      - name: Build and push the exact source
+        id: image
+        shell: bash
+        run: |
+          set -euo pipefail
+          az acr login --name "$REGISTRY"
+          tag="$REGISTRY.azurecr.io/leanova-website:${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          docker build --platform linux/amd64 --tag "$tag" .
+          docker push "$tag"
+          image="$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")"
+          [[ "$image" =~ ^$REGISTRY\.azurecr\.io/leanova-website@sha256:[0-9a-f]{64}$ ]]
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+      - name: Deploy and check the new revision
+        shell: bash
+        env:
+          IMAGE: ${{ steps.image.outputs.image }}
+        run: |
+          set -euo pipefail
+          show() { az containerapp show --name "$APP" --resource-group "$GROUP" --query "$1" --output tsv; }
+          az containerapp update --name "$APP" --resource-group "$GROUP" --image "$IMAGE" --only-show-errors --output none
+          for attempt in $(seq 1 30); do
+            latest="$(show properties.latestRevisionName)"
+            ready="$(show properties.latestReadyRevisionName)"
+            [ "$latest" = "$ready" ] && break
+            sleep 5
+          done
+          # In single-revision mode the previous revision keeps serving if the new one never becomes ready.
+          test "$latest" = "$ready"
+          test "$(show 'properties.template.containers[0].image')" = "$IMAGE"
+          host="$(show properties.configuration.ingress.fqdn)"
+          test "$(curl --fail --silent --show-error --retry 5 --retry-all-errors "https://$host/healthz")" = ok
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "https://$host/" | cmp - index.html
