@@ -59,7 +59,7 @@ test('distributor offer retains the known channel all the way into contextual en
 });
 
 test('Leanova leads with the company offer before any product examples',()=>{
-  const order=['id="ch-heading"','id="how-we-help"','id="catalogue"','id="ai-receptionist"','id="solutions"','id="more-services"'];
+  const order=['id="ch-heading"','id="how-we-help"','id="ai-services"','id="products"','id="catalogue"','id="solutions"','id="more-services"'];
   const positions=order.map(marker=>home.indexOf(marker));
   assert.ok(positions.every((n,i)=>n>=0&&(!i||n>positions[i-1])));
   assert.match(home,/<details class="ch-catalogue-detail" id="solution-catalogue"><summary>/);

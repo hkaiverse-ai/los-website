@@ -117,6 +117,12 @@
       ['leanovaopexsolutions.com', 'www.leanovaopexsolutions.com'].includes(location.hostname);
     if (hosted) hosted.hidden = !mainFallback;
     updateHostedEnquiryLink();
+    // An email draft needs only the message; sending online also needs a name and email.
+    $('name').setAttribute('aria-required', String(onlineAvailable));
+    $('email').setAttribute('aria-required', String(onlineAvailable));
+    $('required-note').textContent = onlineAvailable
+      ? 'Please fill in every field that is not marked optional.'
+      : 'Only your message is needed to prepare an email draft.';
     if (onlineAvailable) {
       $('email-draft-note').hidden = true;
       $('email-draft-copy').hidden = true;

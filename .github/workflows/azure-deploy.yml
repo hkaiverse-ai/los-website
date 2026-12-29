@@ -100,8 +100,23 @@ jobs:
           if [ -n "$MICROSOFT_SECRET" ]; then args+=("website-microsoft-client-secret=$MICROSOFT_SECRET"); fi
           az containerapp secret set --name leanova-website --resource-group leanova-prod-rg \
             --subscription "$AZURE_SUBSCRIPTION_ID" --secrets "${args[@]}" --only-show-errors --output none
+      # Website enquiries by email (enquiry-email-sink.mjs). Off unless the repository variable
+      # WEBSITE_ENQUIRY_EMAIL is "true". The connection string goes only into a Container App secret.
+      - name: Store the enquiry email secret in the Container App
+        if: vars.WEBSITE_ENQUIRY_EMAIL == 'true'
+        shell: bash
+        env:
+          EMAIL_CONNECTION: ${{ secrets.WEBSITE_EMAIL_CONNECTION }}
+        run: |
+          set -euo pipefail
+          [[ "$EMAIL_CONNECTION" == *endpoint=https://*accesskey=* ]]
+          args=("website-email-connection=$EMAIL_CONNECTION")
+          az containerapp secret set --name leanova-website --resource-group leanova-prod-rg \
+            --subscription "$AZURE_SUBSCRIPTION_ID" --secrets "${args[@]}" --only-show-errors --output none
       - name: Deploy, verify branded routes and retire stale static revisions
         env:
+          WEBSITE_ENQUIRY_EMAIL: ${{ vars.WEBSITE_ENQUIRY_EMAIL }}
+          WEBSITE_EMAIL_SENDER: ${{ vars.WEBSITE_EMAIL_SENDER }}
           IMAGE: ${{ steps.image.outputs.image }}
           SUFFIX: ${{ steps.image.outputs.suffix }}
           WEBSITE_SIGNIN: ${{ vars.WEBSITE_SIGNIN }}

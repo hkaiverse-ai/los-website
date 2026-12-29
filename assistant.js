@@ -21,7 +21,7 @@
 
   /* ---------- What the assistant knows (from the site's own pages) ---------- */
   var KB = [
-    'Leanova Opex Solutions Private Limited, Hyderabad, India: an operational excellence and technology company. One team for automation & AI, websites & software, and operations & people improvement. Principle: process first, technology second; never automate a broken process; people stay in control (important steps wait for a person to approve).',
+    'Leanova Opex Solutions Private Limited, Hyderabad, India: an operational excellence and technology company. Our team covers automation & AI, websites & software, and operations & people improvement. Principle: process first, technology second; never automate a broken process; people stay in control (important steps wait for a person to approve).',
     'Founder: Vijay Sekhar Danaboyina, Founder and Director. 30+ years in Lean, Six Sigma, Industrial Engineering and Operational Excellence across 6 manufacturing organisations. Lean Six Sigma Master Black Belt / Black Belt, ISO 9001/14001/45001 Lead Auditor, MSME ZED Consultant, IATF 16949 Internal Auditor, M.Tech Industrial Engineering & Management. Page: founder.html',
     "Leanova helps businesses improve how work gets done with Lean consulting, automate repetitive steps, build websites and custom business software, and host enterprise applications on Azure. We start with the process and agree the scope before work begins.",
     "Leanova can host new or existing enterprise applications on Microsoft Azure, sized for normal demand and able to scale as usage grows. If agreed, we can set up private access for internal applications and separate public and private traffic. We scope access, monitoring and ongoing support for each project. Page: services.html#cloud",
@@ -65,7 +65,7 @@
     { p: ['founder', 'founded', 'director', 'owner', 'vijay', 'who (runs|leads|started)', 'experience of (the )?team'],
       a: 'Leanova is led by Vijay Sekhar Danaboyina, Founder and Director: 30+ years in Lean, Six Sigma and industrial engineering across six manufacturing organisations, a Lean Six Sigma Master Black Belt and an ISO 9001, 14001 and 45001 Lead Auditor.', l: [['founder.html', 'Meet our founder']] },
     { p: ['what is leanova', 'about (leanova|you|your company)', 'who are you', 'tell me about (leanova|yourselves|your company)', 'what do you do'],
-      a: 'Leanova Opex Solutions is an operational excellence and technology company in Hyderabad. One team fixes how the work flows, takes repetitive steps off your people with automation and AI, and builds the websites and software that keep it running. Process first, technology second.', l: [['about.html', 'About us'], ['services.html', 'Our services']] },
+      a: 'Leanova Opex Solutions is an operational excellence and technology company in Hyderabad. Our team fixes how the work flows, takes repetitive steps off your people with automation and AI, and builds the websites and software that keep it running. Process first, technology second.', l: [['about.html', 'About us'], ['services.html', 'Our services']] },
     { p: ['services', 'what (do you|can you) (offer|do)', 'help (us )?with', 'offerings?', 'solutions'],
       a: "Leanova helps businesses improve how work gets done with Lean consulting, automate repetitive steps, build websites and custom business software, and host enterprise applications on Azure. We start with the process and agree the scope before work begins.", l: [['services.html', 'See all services'], ['services.html#cloud', 'Enterprise Azure hosting']] },
     { p: ['paperwork', 'paper', 'documents?', 'invoices?', 'pdfs?', 'forms', 'data entry', 'retyp\\w*'],
@@ -211,6 +211,14 @@
     '<footer class="la-foot"><a href="' + project + '">Request a discovery call <span aria-hidden="true">&rarr;</span></a><a href="tel:' + TEL + '">Call the team</a></footer>'
   ].join('');
   document.body.append(dock, panel);
+  /* On narrower screens the launchers sit under the page heading instead of floating over content. The homepage has its own place for them. */
+  var dockSlot = document.querySelector && !document.querySelector('[data-home-assistant-dock]') && (document.querySelector('main .page-hero .wrap') || document.querySelector('main .wrap') || document.querySelector('main'));
+  if (dockSlot && window.matchMedia) {
+    var narrow = window.matchMedia('(max-width: 1500px)');
+    var placeDock = function () { var to = narrow.matches ? dockSlot : document.body; if (dock.parentNode !== to) to.appendChild(dock); };
+    placeDock();
+    if (narrow.addEventListener) narrow.addEventListener('change', placeDock);
+  }
 
   var $ = function (id) { return document.getElementById(id); };
   var log = $('la-log'), form = $('la-form'), inp = $('la-in'), send = $('la-send');
