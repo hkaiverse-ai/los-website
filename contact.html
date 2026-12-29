@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
-<link rel="stylesheet" href="styles.css?v=37"><link rel="stylesheet" href="owner-contact.css?v=1">
+<link rel="stylesheet" href="styles.css?v=37"><link rel="stylesheet" href="owner-contact.css?v=2">
 </head>
 <body>
 <div id="site-header"></div>
@@ -75,9 +75,10 @@
 
           <input type="checkbox" name="botcheck" id="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0">
           <div>
-            <button class="btn btn-gold" type="submit" id="submit-btn" disabled>Send message</button>
+            <button class="btn btn-gold" type="submit" id="submit-btn" aria-describedby="submit-wait" disabled>Please wait…</button>
             <button class="btn btn-gold" type="button" id="email-enquiry" hidden>Open email draft</button>
           </div>
+          <p class="small muted" id="submit-wait">Checking the best way to send your message. You can keep typing.</p>
           <p class="small muted" id="email-draft-note" role="status" hidden></p>
           <p class="err" id="send-err" role="alert" hidden></p>
           <p class="ok-note" id="send-ok" role="status" hidden></p>
@@ -123,6 +124,6 @@
 </main>
 <div id="site-footer"></div>
 <script src="site.js?v=53"></script>
-<script src="contact.js?v=enquiry-copy-5"></script>
+<script src="contact.js?v=enquiry-copy-6"></script>
 </body>
 </html>
