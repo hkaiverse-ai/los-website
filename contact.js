@@ -105,7 +105,7 @@
   var onlineAvailable=null,lastSubmission=null;
   var resultHeading=$('result').querySelector('h3'),resultCopy=$('result').querySelector('p');
   resultHeading.textContent='Thank you. We have your enquiry.';
-  resultCopy.textContent='Your enquiry has been received and recorded. Keep the reference below in case you need to ask about it. For anything urgent, WhatsApp or call +91 94918 87419.';
+  resultCopy.textContent='Your enquiry has been received. Keep the reference below in case you need to ask about it. For anything urgent, WhatsApp or call +91 94918 87419.';
   var reference=document.createElement('p');reference.id='enquiry-reference';$('result').insertBefore(reference,$('again'));
   function readiness(available) {
     onlineAvailable = available === true;

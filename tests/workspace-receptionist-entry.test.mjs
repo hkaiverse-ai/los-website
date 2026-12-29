@@ -5,7 +5,7 @@ const signinChanges={"account.html": "5fd06f65f7f1fb97ad541ec774cebdcc72200a731f
 const timeSavedChanges={"index.html": "cee2149c26966a687f508c957f8370d9cee48123707de63840fe9be726ee65fb", "cohesive-home.css": "e463c4c243b37b03ca65bbf6dff6f3eaeb800178299b8ddac624189c569b57d0"}; // 24 Dec 2026: "Time saved by automation" home section (GitHub/Azure figures)
 const demoMetaChanges={"order-to-delivery-demo.html": "81fb65ca0ffd52e9c40231d0f36dc93c239a53005a3d5ea45dbe246978a778d9"}; // 28 Dec 2026: page title and meta description on the order-to-delivery demo
 const assistantChanges={"assistant.js": "55c5abbb0b97e68cdf1cc647686665a19ce825ed3edb3fc06f68f2db97d96812"}; // 28 Dec 2026: readiness-review answer in the site assistant
-const enquiryCopyChanges={"contact.html": "8c3edcd5af59742964fdfd27eee7f4743a7da4a7741444a7e81616822089d379", "contact.js": "8b82437fd8026f6e7ce91906e3a4c7a9efdd6b40287263abc5dda3f06624947f"}; // 28 Dec 2026: thank-you and sending copy on the contact form
+const enquiryCopyChanges={"contact.html": "ae3569d2ac3d7f5919ffd85eba506562e9bb80b1cd8b4576339ffe843a02d91b", "contact.js": "62c6f78c510e9a671c19450d9123c4103d66ee9e285cec97882d3ac8f7e194c0"}; // 28 Dec 2026: thank-you and sending copy on the contact form
 // The same release only moves two cache tokens elsewhere: undo them, so every other byte is still held to its earlier pin.
 const pinned=name=>{const bytes=fs.readFileSync(new URL('../'+name,import.meta.url));return hash(name.endsWith('.html')?bytes.toString().replaceAll('site.js?v=51','site.js?v=50'):name==='site.js'?bytes.toString().replace('assistant.js?v=13','assistant.js?v=12'):bytes);};
 const changed=['inventory.html','sales.html','store.html','product-ux.js','product-ux.css','quantity-workspace.js','quantity.css'];
