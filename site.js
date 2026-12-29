@@ -373,6 +373,6 @@
   assistantCss.href = 'assistant.css?v=4';
   document.head.appendChild(assistantCss);
   var assistant = document.createElement('script');
-  assistant.src = 'assistant.js?v=12';
+  assistant.src = 'assistant.js?v=13';
   document.body.appendChild(assistant);
 })();
