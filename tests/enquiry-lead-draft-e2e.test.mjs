@@ -65,3 +65,14 @@ test('if the destination fails after the page loaded, the visitor keeps their de
   assert.equal(p.get('email').value,'visitor@example.com');assert.equal(p.get('name').value,'Test Visitor');
  }finally{await site.stop();await rm(dir,{recursive:true,force:true});}
 });
+
+test('the production entry point reads ENQUIRY_TRUST_PROXY_HOPS: off shares one budget behind the proxy, 1 gives each visitor their own',async()=>{
+ const enquiry=JSON.stringify({type:'experts',name:'Test Visitor',email:'visitor@example.com',message:'Synthetic enquiry.',services:['Something else']});
+ for(const [hops,expected] of [['',429],['1',202]]){
+  const dir=await mkdtemp(path.join(os.tmpdir(),'leanova-e2e-drafts-'));
+  const site=await startSite({LEAD_DRAFT_SINK_ENABLED:'true',LEAD_DRAFT_DIR:dir,ENQUIRY_TRUST_PROXY_HOPS:hops});
+  const send=async from=>(await call(site.port,'/api/enquiries',{method:'POST',body:enquiry,headers:{'Content-Type':'application/json','X-Request-ID':crypto.randomUUID(),'X-Forwarded-For':from}})).status;
+  try{for(let i=0;i<8;i++)assert.equal(await send('192.0.2.1'),202);assert.equal(await send('192.0.2.1'),429);assert.equal(await send('192.0.2.2'),expected,'hops '+(hops||'unset'));}
+  finally{await site.stop();await rm(dir,{recursive:true,force:true});}
+ }
+});

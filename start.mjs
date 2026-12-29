@@ -2,7 +2,7 @@ import {fileURLToPath} from 'node:url';
 import {verifyPublic} from './scripts/verify-public.mjs';
 import {readFile} from 'node:fs/promises';
 import path from 'node:path';
-import {createPublicServer} from './public-server.mjs';
+import {createPublicServer,trustProxyHopsFromEnv} from './public-server.mjs';
 import {createRestrictedFetchTransport} from './vendor/transport.mjs';
 import {createFederatedTokenProvider} from './federated-identity.mjs';
 import {leadDraftSinkFromEnv} from './lead-draft-sink.mjs';
@@ -25,6 +25,8 @@ if(directConnection.enabled!==true&&process.env.DIRECT_DYNAMICS_ENABLED!=='true'
 else if(process.env.LEAD_DRAFT_SINK_ENABLED==='true')console.warn('Lead draft sink ignored because the Dynamics connector is enabled.');
 // Optional Google / Microsoft sign-in (off unless SIGNIN_ENABLED=true with provider settings).
 const signIn=createSignIn();if(signIn)console.log('Website sign-in is on.');
-let server;try{server=createPublicServer({root:publicRoot,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),directConnection,signIn});}catch{console.warn('Direct enquiry metadata is not ready; online submission remains unavailable.');server=createPublicServer({root:publicRoot,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),signIn});}
+// Off by default: rate limits key on the socket peer unless ENQUIRY_TRUST_PROXY_HOPS names the trusted proxy count.
+const trustProxyHops=trustProxyHopsFromEnv(process.env);
+let server;try{server=createPublicServer({root:publicRoot,trustProxyHops,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),directConnection,signIn});}catch{console.warn('Direct enquiry metadata is not ready; online submission remains unavailable.');server=createPublicServer({root:publicRoot,trustProxyHops,hosts:(process.env.PUBLIC_HOSTS||'').split(',').map(v=>v.trim()).filter(Boolean),signIn});}
 server.listen(Number(process.env.PORT||8080),'0.0.0.0',()=>console.log('Leanova website gateway listening.'));
 for(const signal of ['SIGINT','SIGTERM'])process.on(signal,()=>server.close(()=>process.exit(0)));
