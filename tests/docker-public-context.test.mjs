@@ -16,3 +16,11 @@ function included(name,rules=lines){let allowed=false;for(const rule of rules.sl
 async function filteredBuild(rules){const temp=await mkdtemp(path.join(await realpath(os.tmpdir()),'leanova-docker-public-'));try{const files=['public-manifest.json',...Object.keys(manifest)].filter(n=>included(n,rules));for(const name of files){await mkdir(path.dirname(path.join(temp,name)),{recursive:true});await copyFile(path.join(root,name),path.join(temp,name));}return await buildPublic(temp,temp+'/.public-runtime');}finally{await rm(temp,{recursive:true,force:true})}}
 test('actual public builder accepts every exact reviewed asset from the literal Docker allowlist',async()=>{const result=await filteredBuild(lines);assert.equal(result.files,Object.keys(manifest).length);for(const name of ['.env','connection.json','secrets.json','tests/enquiry-route.test.mjs','node_modules/example.js','.git/config'])assert.equal(included(name),false,name);});
 test('removing only the new routing allowance reproduces the native build refusal',async()=>{assert(lines.includes('!enquiry-route.js'));await assert.rejects(filteredBuild(lines.filter(n=>n!=='!enquiry-route.js')),/ENOENT/);});
+
+test('every server file the image copies by name is allowed into the build, and so is everything start.mjs imports',async()=>{
+ const allowed=new Set(lines.filter(x=>x.startsWith('!')).map(x=>x.slice(1))),docker=await readFile(root+'Dockerfile','utf8');
+ const copied=[...docker.matchAll(/^COPY (?!--from=)(.+)$/gm)].flatMap(m=>m[1].split(/\s+/).filter(x=>!x.startsWith('--')).slice(0,-1)).filter(x=>/\.(?:mjs|js|json)$/.test(x)&&!x.includes('*'));
+ assert.ok(copied.includes('start.mjs'));for(const file of copied)assert.ok(allowed.has(file),file+' is copied by the Dockerfile but excluded by .dockerignore');
+ const seen=new Set(),visit=async file=>{if(seen.has(file))return;seen.add(file);assert.ok(copied.includes(file),file+' is imported by the server but not copied into the image');const source=await readFile(root+file,'utf8');for(const m of source.matchAll(/from\s*['"](\.{1,2}\/[^'"]+)['"]/g))await visit(new URL(m[1],'file:///'+file).pathname.slice(1));};
+ await visit('start.mjs');
+});

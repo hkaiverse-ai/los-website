@@ -8,6 +8,7 @@
 !direct-service.mjs
 !federated-identity.mjs
 !lead-draft-sink.mjs
+!enquiry-email-sink.mjs
 !signin.mjs
 !server/
 !server/oidc.js
