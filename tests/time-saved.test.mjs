@@ -28,11 +28,11 @@ test('three products are marketed with a working next step, and sign-in is offer
  assert.deepEqual([...section.matchAll(/href="(https:[^"]+)"/g)].map(m=>m[1]),['https://aireceptionist.leanovaopexsolutions.com/login']);
  assert.equal((section.match(/Customer sign-in opens later/g)||[]).length,2);
 });
-test('no product is offered as open sign-up: all three ask for early access through the enquiry form',()=>{
+test('this site has no open sign-up: only the receptionist is early access, and sales and stock take interest through the enquiry form',()=>{
  const home=read('index.html'),services=read('services.html'),start=home.indexOf('id="products"'),section=home.slice(start,home.indexOf('</section>',start));
- assert.deepEqual([...section.matchAll(/href="(contact[^"]+)">([^<]+)</g)].map(m=>m.slice(1)),[['contact.html?solution=sales#project','Request early access'],['contact.html?solution=inventory#project','Request early access'],['contact.html?solution=voice#project','Request early access']]);
+ assert.deepEqual([...section.matchAll(/href="(contact[^"]+)">([^<]+)</g)].map(m=>m.slice(1)),[['contact.html?solution=sales#project','Register your interest'],['contact.html?solution=inventory#project','Register your interest'],['contact.html?solution=voice#project','Request early access']]);
  for(const page of [home,services]){assert.doesNotMatch(page,/Start free|\/signup"/);assert.doesNotMatch(page,/<b>AI receptionist<\/b>(?:(?!<div><div>)[\s\S])*<span class="tag">Live</);}
- assert.match(section,/<span class="tag">Early access<\/span><h3>AI receptionist/);assert.match(services,/Early access = we set it up and test it with you first\./);
+ assert.match(section,/<span class="tag">Early access<\/span><h3>AI receptionist/);assert.match(services,/Early access = ask us, and we set it up and test it with you first\./);
  const route=read('enquiry-route.js'),form=read('contact.js');for(const topic of ['sales','inventory','voice']){assert.match(route,new RegExp("'"+topic+"'"));assert.match(form,new RegExp('\\b'+topic+': \\['));}
 });
 test('proof names both as Leanova’s own, keeps hours as estimates and shows the sum',()=>{

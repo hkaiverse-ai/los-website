@@ -52,6 +52,8 @@
   }
   var mode = 'experts';
   var btnLabel = { experts: 'Send message', project: 'Send project enquiry' };
+  /* Until the status check answers, the button is off and says so instead of offering to send. */
+  var waitLabel = 'Please wait\u2026';
 
   function setMode(m) {
     mode = m;
@@ -63,7 +65,7 @@
     $('msg').placeholder = context ? context[2] : m === 'project'
       ? 'Example: we need to track enquiries, follow-ups and stock approvals across our branches.'
       : 'Example: our assembly line has frequent stoppages and we want to understand the main causes.';
-    $('submit-btn').textContent = btnLabel[m];
+    $('submit-btn').textContent = onlineAvailable == null ? waitLabel : btnLabel[m];
     updateHostedEnquiryLink();
   }
   /* Signed in to the Leanova website (optional)? Fill in name and email, unless already typed. */
@@ -111,6 +113,8 @@
     onlineAvailable = available === true;
     $('submit-btn').disabled = !onlineAvailable;
     $('submit-btn').hidden = !onlineAvailable;
+    $('submit-btn').textContent = btnLabel[mode];
+    $('submit-wait').hidden = true;
     $('email-enquiry').hidden = onlineAvailable;
     var hosted = $('hosted-enquiry');
     var mainFallback = !onlineAvailable && hosted &&
@@ -182,7 +186,7 @@
   var sending = false;
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    if (sending) return;
+    if (sending || onlineAvailable == null) return;
     if (onlineAvailable !== true) { readiness(false); return; }
     sendError('');
     var okNote = $('send-ok'); if (okNote) okNote.hidden = true;

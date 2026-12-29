@@ -35,7 +35,7 @@
     'Agent readiness review (ai-agents-microsoft-foundry.html#review): for a team with an AI agent pilot or a plan, and open questions. One week, fixed price agreed in writing, read-only: we change nothing. One agent reviewed against six checks: identity, tool access, audit trail, spend limits, evaluation and network. The client gets a written report in plain language, a fix plan with effort estimates, and a walkthrough with their team. Book via contact.html#review.',
     'Our work (work.html): capabilities include AI agents, multi-agent systems, voice AI agents, LLM solutions, workflow and intelligent process automation. 14 agents in the register, each labelled live, built or prototype. Ventures: HKAIVERSE (AI learning platform with the HKAIVERSE Capability Studio) and the business analysis workspace.',
     'Industries: manufacturing, logistics & supply chain, healthcare, education, retail, finance, technology (industries.html).',
-    'Pricing: depends on scope. After a short conversation Leanova sends a written scope and quote before any work begins, no obligation. Usually no need to change existing software. Works with clients in India and internationally, mostly remote with on-site visits where needed. Replies by email usually within one working day.',
+    'Pricing: depends on scope. After a short conversation Leanova sends a written scope and quote before any work begins, no obligation. Usually no need to change existing software. Projects outside India can be discussed; time zones, delivery arrangements and any on-site work are agreed for each project. Replies by email usually within one working day.',
     'Contact: contact.html#experts (general consultation) or contact.html#project (scoped project). Email ' + EMAIL + ', phone/WhatsApp ' + PHONE + '. Registered office: H.No. 5-12/424 B, Road No. 2, Near Sai Baba Temple, Ameenpur, Hyderabad 502032, Telangana.'
   ].join('\n');
 
@@ -107,7 +107,7 @@
     { p: ['data', 'privacy', 'secure', 'security', 'confidential\\w*', 'safe', 'gdpr', 'nda'],
       a: 'We only use what we need for the work and agree access before we start. Enquiry details are handled as set out in our privacy policy, and the business analysis workspace is built for confidential company material. Ask us if you need an NDA.', l: [['privacy.html', 'Privacy policy']] },
     { p: ['outside india', 'international\\w*', 'abroad', 'overseas', 'other countr\\w*', 'remote\\w*', 'usa', 'uk', 'europe', 'dubai', 'uae'],
-      a: 'Yes. We work with clients internationally; most engagements run remotely, with on-site visits where needed.', l: [['contact.html#experts', 'Talk to our experts']] },
+      a: 'We can discuss projects outside India. Time zones, delivery arrangements and any on-site work are agreed for each project.', l: [['contact.html#experts', 'Talk to our experts']] },
     { p: ['jobs?', 'careers?', 'intern\\w*', 'hiring', 'vacanc\\w*', 'work (at|for) leanova', 'join (you|leanova|your team)'],
       a: 'We do not list openings on this website. You are welcome to write to info@leanovaopexsolutions.com with your details.', l: [] },
     { p: ['where are you', 'located', 'location', 'address', 'office', 'hyderabad', 'visit you'],
