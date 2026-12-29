@@ -21,3 +21,10 @@ test('homepage leads with the ASF loop and presents voice AI as one of four auto
  assert.equal((grid.match(/<a /g)||[]).length,4);assert.match(grid,/id="ai-receptionist"[^>]*><strong>Voice AI/);
  assert.match(home,/Each connection is scoped, authorised and tested for your business before it goes live/);
 });
+test('three products are marketed with a working next step, and sign-in is offered only where it is live',()=>{
+ const home=read('index.html'),start=home.indexOf('id="products"'),section=home.slice(start,home.indexOf('</section>',start));
+ assert.equal((section.match(/<article /g)||[]).length,3);
+ for(const href of ['sales.html','inventory.html'])assert.ok(section.includes('href="'+href+'"'),href);
+ assert.deepEqual([...section.matchAll(/href="(https:[^"]+)"/g)].map(m=>m[1]),['https://aireceptionist.leanovaopexsolutions.com/signup','https://aireceptionist.leanovaopexsolutions.com/login']);
+ assert.equal((section.match(/Customer sign-in opens later/g)||[]).length,2);
+});
