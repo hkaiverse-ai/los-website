@@ -309,4 +309,21 @@ class GuardTests(unittest.TestCase):
             with self.assertRaises(m.Held):
                 m.signin_env_args(bad)
 
+    def test_enquiry_email_settings_pass_only_secret_references(self):
+        self.assertEqual(m.release_env_args({}), [])
+        self.assertEqual(m.enquiry_env_args({'WEBSITE_ENQUIRY_EMAIL': 'false'}), ['--set-env-vars', 'ENQUIRY_EMAIL_ENABLED=false'])
+        on = {'WEBSITE_ENQUIRY_EMAIL': 'true', 'WEBSITE_EMAIL_SENDER': 'donotreply@example.com',
+              'WEBSITE_EMAIL_CONNECTION': 'must-never-appear', 'WEBSITE_SIGNIN': 'true',
+              'WEBSITE_GOOGLE_CLIENT_ID': '123-abc.apps.googleusercontent.com'}
+        args = m.release_env_args(on)
+        self.assertEqual(args.count('--set-env-vars'), 1)
+        self.assertIn('ENQUIRY_EMAIL_CONNECTION=secretref:website-email-connection', args)
+        self.assertIn('ENQUIRY_TRUST_PROXY_HOPS=1', args)
+        self.assertIn('SIGNIN_ENABLED=true', args)
+        self.assertNotIn('must-never-appear', ' '.join(args))
+        for sender in ['', 'x', 'a@b.com --set-env-vars A=B']:
+            with self.assertRaises(m.Held):
+                m.enquiry_env_args({'WEBSITE_ENQUIRY_EMAIL': 'true', 'WEBSITE_EMAIL_SENDER': sender})
+
+
 if __name__ == '__main__':unittest.main()

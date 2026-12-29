@@ -6,6 +6,7 @@ import {createPublicServer,trustProxyHopsFromEnv} from './public-server.mjs';
 import {createRestrictedFetchTransport} from './vendor/transport.mjs';
 import {createFederatedTokenProvider} from './federated-identity.mjs';
 import {leadDraftSinkFromEnv} from './lead-draft-sink.mjs';
+import {enquiryEmailSinkFromEnv} from './enquiry-email-sink.mjs';
 import {createSignIn} from './signin.mjs';
 const publicRoot=fileURLToPath(new URL('./.public-runtime/',import.meta.url));
 await verifyPublic(publicRoot);
@@ -20,9 +21,13 @@ async function connection(){
  return{enabled:true,config:cfg.metadata,expectedApplicationUserId:cfg.expectedApplicationUserId,expectedOrganizationId:cfg.expectedOrganizationId,tokenProvider,transport:createRestrictedFetchTransport({organizationOrigin:cfg.metadata.organizationOrigin,allowNetwork:true})};
 }
 let directConnection={};try{directConnection=await connection();}catch{console.warn('Direct enquiry connection is not ready; online submission remains unavailable.');}
-// Optional local lead-draft files (off by default). Ignored while the Dynamics connector is enabled.
-if(directConnection.enabled!==true&&process.env.DIRECT_DYNAMICS_ENABLED!=='true'){try{const draftSink=leadDraftSinkFromEnv(process.env,{publicRoot});if(draftSink)directConnection={draftSink};}catch{console.warn('Lead draft directory is not usable; online submission remains unavailable.');}}
-else if(process.env.LEAD_DRAFT_SINK_ENABLED==='true')console.warn('Lead draft sink ignored because the Dynamics connector is enabled.');
+// Optional email to the Leanova inbox (off by default). One destination per enquiry: Dynamics, else email, else draft files.
+const emailWanted=process.env.ENQUIRY_EMAIL_ENABLED==='true',dynamicsWanted=directConnection.enabled===true||process.env.DIRECT_DYNAMICS_ENABLED==='true';
+if(emailWanted&&dynamicsWanted)console.warn('Enquiry email ignored because the Dynamics connector is enabled.');
+else if(emailWanted){try{directConnection={draftSink:enquiryEmailSinkFromEnv(process.env)};console.log('Website enquiries go to the Leanova inbox.');}catch{console.warn('Enquiry email settings are not usable; online submission remains unavailable.');}}
+// Optional local lead-draft files (off by default). Ignored while Dynamics or email is enabled.
+if(!emailWanted&&!dynamicsWanted){try{const draftSink=leadDraftSinkFromEnv(process.env,{publicRoot});if(draftSink)directConnection={draftSink};}catch{console.warn('Lead draft directory is not usable; online submission remains unavailable.');}}
+else if(process.env.LEAD_DRAFT_SINK_ENABLED==='true')console.warn('Lead draft sink ignored because '+(dynamicsWanted?'the Dynamics connector':'enquiry email')+' is enabled.');
 // Optional Google / Microsoft sign-in (off unless SIGNIN_ENABLED=true with provider settings).
 const signIn=createSignIn();if(signIn)console.log('Website sign-in is on.');
 // Off by default: rate limits key on the socket peer unless ENQUIRY_TRUST_PROXY_HOPS names the trusted proxy count.

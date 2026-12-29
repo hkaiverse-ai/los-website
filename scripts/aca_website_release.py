@@ -337,12 +337,38 @@ def signin_env_args(env: dict[str, str] | None = None) -> list[str]:
     return ["--set-env-vars", *out]
 
 
+def enquiry_env_args(env: dict[str, str] | None = None) -> list[str]:
+    """Website enquiry email settings for the new revision (see enquiry-email-sink.mjs).
+
+    WEBSITE_ENQUIRY_EMAIL=true switches it on, =false switches it off, unset leaves the app as it is.
+    The connection string is never passed here, only its secretref: name.
+    """
+    env = os.environ if env is None else env
+    mode = env.get("WEBSITE_ENQUIRY_EMAIL", "")
+    if mode == "false":
+        return ["--set-env-vars", "ENQUIRY_EMAIL_ENABLED=false"]
+    if mode != "true":
+        return []
+    sender = env.get("WEBSITE_EMAIL_SENDER", "")
+    if not re.fullmatch(r"[A-Za-z0-9._-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}", sender):
+        raise Held("Unexpected enquiry email sender")
+    # One trusted proxy: the Container Apps ingress. Each visitor then has their own rate limit.
+    return ["--set-env-vars", "ENQUIRY_EMAIL_ENABLED=true", "ENQUIRY_EMAIL_SENDER=" + sender,
+            "ENQUIRY_EMAIL_CONNECTION=secretref:website-email-connection", "ENQUIRY_TRUST_PROXY_HOPS=1"]
+
+
+def release_env_args(env: dict[str, str] | None = None) -> list[str]:
+    """All revision settings under a single --set-env-vars flag."""
+    values = signin_env_args(env)[1:] + enquiry_env_args(env)[1:]
+    return ["--set-env-vars", *values] if values else []
+
+
 def deploy(image: str, suffix: str) -> dict[str, Any]:
     if not re.fullmatch(re.escape(REGISTRY) + r"/leanova-website@sha256:[a-f0-9]{64}", image):
         raise Held("An exact image digest in the dedicated registry is required")
     if not re.fullmatch(r"rel-[a-f0-9]{12}-[1-9][0-9]*-[1-9][0-9]*", suffix):
         raise Held("Unexpected release identity")
-    settings = signin_env_args()  # checked before any Azure read or write
+    settings = release_env_args()  # checked before any Azure read or write
     before = ready_snapshot()
     if "@sha256:" not in before["image"]:
         raise Held("Rollback image must already be pinned by digest")

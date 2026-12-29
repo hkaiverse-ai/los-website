@@ -1,0 +1,23 @@
+# Website enquiries by email
+
+When switched on, the contact form sends each enquiry to `info@leanovaopexsolutions.com` through Azure
+Communication Services Email. Replying to that email answers the visitor. While it is off, the form offers
+an email draft instead. The inbox is fixed in `enquiry-email-sink.mjs`; it is not a setting.
+
+## Switch it on
+
+GitHub > Settings > Secrets and variables > Actions:
+
+| Name | Kind | Value |
+|---|---|---|
+| `WEBSITE_EMAIL_CONNECTION` | secret | Connection string of the Communication Services resource |
+| `WEBSITE_EMAIL_SENDER` | variable | Verified sender address of its email domain, for example `donotreply@...` |
+| `WEBSITE_ENQUIRY_EMAIL` | variable | `true` (or `false` to switch off) |
+
+The next deployment stores the secret in the Container App and switches the form on. Then send one real
+enquiry from the contact page and check that it arrives, including in spam.
+
+## Limits
+
+- Repeat protection for the same request is kept in memory, so a restart between two tries could send it twice.
+- An accepted email can still bounce later. Azure Monitor shows final delivery.

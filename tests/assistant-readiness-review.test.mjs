@@ -36,6 +36,6 @@ test('neighbouring questions keep their existing answers',()=>{
  assert.match(text('I need medical advice before my readiness review'),/does not accept patient details/);
 });
 test('returning visitors get the new assistant: both cached scripts carry new versions',()=>{
- assert.match(read('site.js'),/assistant\.src = 'assistant\.js\?v=13'/);
- for(const name of Object.keys(JSON.parse(read('public-manifest.json'))).filter(n=>n.endsWith('.html')))for(const [,version] of read(name).matchAll(/site\.js\?v=(\d+)/g))assert.equal(version,'51',name);
+ assert.match(read('site.js'),/assistant\.src = 'assistant\.js\?v=14'/);
+ for(const name of Object.keys(JSON.parse(read('public-manifest.json'))).filter(n=>n.endsWith('.html')))for(const [,version] of read(name).matchAll(/site\.js\?v=(\d+)/g))assert.equal(version,'53',name);
 });

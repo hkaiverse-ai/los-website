@@ -76,3 +76,21 @@ test('the production entry point reads ENQUIRY_TRUST_PROXY_HOPS: off shares one 
   finally{await site.stop();await rm(dir,{recursive:true,force:true});}
  }
 });
+
+test('with email on, form submit sends one email to the Leanova inbox and the visitor sees the reference',async()=>{
+ const seen=[];const azure=http.createServer((req,res)=>{let body='';req.on('data',x=>body+=x);req.on('end',()=>{if(req.method==='POST')seen.push(JSON.parse(body));res.writeHead(req.method==='POST'?202:200,{'content-type':'application/json'});res.end(JSON.stringify({status:'Succeeded'}));});});
+ await new Promise(r=>azure.listen(0,'127.0.0.1',r));
+ const site=await startSite({ENQUIRY_EMAIL_ENABLED:'true',ENQUIRY_EMAIL_SENDER:'donotreply@example.com',ENQUIRY_EMAIL_CONNECTION:`endpoint=http://127.0.0.1:${azure.address().port}/;accesskey=a2V5`});
+ try{
+  const p=page(site.port);await until(()=>/Online enquiries are available/.test(p.get('contact-availability').textContent));
+  fillVisitor(p);p.submit();for(let i=0;i<3&&p.get('result').hidden;i++)await until(()=>p.get('result').hidden===false).catch(()=>{});
+  assert.equal(p.get('result').hidden,false);assert.equal(seen.length,1);
+  assert.deepEqual(seen[0].recipients,{to:[{address:'info@leanovaopexsolutions.com'}]});
+  assert.ok(seen[0].content.plainText.includes(p.get('enquiry-reference').textContent.replace('Request reference: ','')));
+  assert.doesNotMatch(site.output,/visitor@example\.com|555-0100|Test Visitor|a2V5/,'logs carry no visitor details or key');
+ }finally{await site.stop();azure.closeAllConnections();await new Promise(r=>azure.close(r));}
+});
+test('email switched on without usable settings leaves the form honestly unavailable',async()=>{
+ const site=await startSite({ENQUIRY_EMAIL_ENABLED:'true'});
+ try{assert.deepEqual(await(await call(site.port,'/api/enquiries/status')).json(),{available:false,manualEmail:'info@leanovaopexsolutions.com'});assert.match(site.output,/Enquiry email settings are not usable/);}finally{await site.stop();}
+});
