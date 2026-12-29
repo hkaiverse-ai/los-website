@@ -179,7 +179,7 @@ footer { display:flex; justify-content:space-between; gap:12px; margin-top:17px;
       <div class="operator-grid">
         <div><p class="label">AI does</p><p id="operatorAi"></p></div>
         <div><p class="label">People approve</p><p id="operatorHuman"></p></div>
-        <div><p class="label">ASF reading</p><p id="operatorAsf"></p></div>
+        <div><p class="label">Process reading</p><p id="operatorAsf"></p></div>
       </div>
       <audio id="operatorAudio" class="call-audio" controls preload="none" src="assets/supplier-voice-demo.mp3" aria-label="Simulated supplier call" hidden></audio>
       <fieldset class="verification" id="operatorProof" hidden>
@@ -195,7 +195,7 @@ footer { display:flex; justify-content:space-between; gap:12px; margin-top:17px;
       <summary>Evidence and approval history</summary>
       <ol id="operatorLog"></ol>
     </details>
-    <p class="list-note">Local walkthrough with sample records and simulated AI and ASF readings.</p>
+    <p class="list-note">Local walkthrough with sample records and simulated AI and Process readings.</p>
   </section>
 
   <section class="summary" id="order-board" aria-label="Order status totals">
@@ -241,7 +241,7 @@ footer { display:flex; justify-content:space-between; gap:12px; margin-top:17px;
       </section>
 
       <section class="assessment" aria-labelledby="assessmentTitle">
-        <div class="assessment-top"><h2 id="assessmentTitle" class="label">ASF assessment</h2><span class="reading-tag" id="reading"></span></div>
+        <div class="assessment-top"><h2 id="assessmentTitle" class="label">Process assessment</h2><span class="reading-tag" id="reading"></span></div>
         <h3 id="assessmentHeadline"></h3>
         <p><strong>GenAI summary. </strong><span id="explanation"></span></p>
         <p><strong>Next action. </strong><span id="nextAction"></span></p>
@@ -279,11 +279,11 @@ footer { display:flex; justify-content:space-between; gap:12px; margin-top:17px;
       <li>Open LO-2042. Explain the difference between 100 required and 60 allocated.</li>
       <li>Simulate the supplier call. Confirm that an expected delivery does not clear the shortage.</li>
       <li>Load the receipt. Try verifying the wrong-order allocation and confirm closure stays disabled.</li>
-      <li>Verify the receipt and the LO-2042 allocation. Close the issue and compare ASF readings 1 and 2.</li>
+      <li>Verify the receipt and the LO-2042 allocation. Close the issue and compare Process readings 1 and 2.</li>
     </ol>
     <a id="downloadFixture" download="leanova-shortage-demo-data.json">Download the dummy records</a>
   </details>
-  <footer><span>Simulated call, ERP records, GenAI summaries and ASF readings.</span><span>Order evidence → recommendation → operator decision → reassessment</span></footer>
+  <footer><span>Simulated call, ERP records, GenAI summaries and Process readings.</span><span>Order evidence → recommendation → operator decision → reassessment</span></footer>
   <div class="visually-hidden" id="announcement" role="status" aria-live="polite"></div>
 </main>
 <script>
@@ -329,7 +329,7 @@ const initialOrders = [
     explanation: "ERP snapshot ERP-413 shows 60 of 100 brackets available. The order is blocked at material readiness.",
     next: "Materials buyer requests a supplier update. The planner verifies receipt and allocation before closing the exception.",
     events: [
-      { time: "09:32", title: "ASF reading 1", detail: "Material shortage. Recommended verification of the missing 40 brackets." },
+      { time: "09:32", title: "Process reading 1", detail: "Material shortage. Recommended verification of the missing 40 brackets." },
       { time: "09:32", title: "Exception EX-042 opened", detail: "Assigned to Materials buyer for follow-up." },
       { time: "09:30", title: "ERP-413", detail: "60 of 100 brackets available." }
     ]
@@ -534,13 +534,13 @@ get("commitClosure").addEventListener("click", () => {
   order.explanation = "GRN-940 proves the 40 arrived. ALLOC-941 proves all 100 are allocated to LO-2042 line 10. The planner closed EX-042 on both records.";
   order.next = "Production planner verifies the schedule and authorizes release.";
   order.events.unshift(
-    { time: "10:14", title: "ASF reading 2", detail: "On track. Prior reading flagged a shortage. New evidence supports release review." },
+    { time: "10:14", title: "Process reading 2", detail: "On track. Prior reading flagged a shortage. New evidence supports release review." },
     { time: "10:14", title: "EX-042 closed", detail: "Production planner verified GRN-940 and ALLOC-941 against LO-2042 line 10." }
   );
   render();
   get("assessmentTitle").setAttribute("tabindex", "-1");
   get("assessmentTitle").focus();
-  announce("Issue closed. ASF reading 2 marks the order on track. Production release still awaits planner review.");
+  announce("Issue closed. Process reading 2 marks the order on track. Production release still awaits planner review.");
 });
 
 get("reset").addEventListener("click", () => {
@@ -592,7 +592,7 @@ reset();
       ai: "Checks the ERP part, quantity, site and recency, and whether the allocation is for LO-2042, line 10.",
       human: "Maya verifies the receipt and selects the allocation for the correct line. Use the button to simulate the client planner’s approval of the closure.",
       asf: "Awaiting proof and approval. The material gap stays open if either record is missing or the allocation belongs to a different line or order.",
-      action: "Record planner approval", evidence: "D6 · EX-042 · Planner accepted GRN-940 and ALLOC-941 for LO-2042, line 10. Prior ASF reading invalidated."
+      action: "Record planner approval", evidence: "D6 · EX-042 · Planner accepted GRN-940 and ALLOC-941 for LO-2042, line 10. Prior Process reading invalidated."
     },
     {
       name: "Grow", title: "Verify delivery and decide what to repeat",
@@ -664,7 +664,7 @@ reset();
       : awaitingReassessment
         ? "Result recorded. Reading 1 is out of date. Run a fresh reading against the approved result."
         : stage.asf;
-    operatorAction.textContent = readyForRelease ? "Record planner release" : awaitingReassessment ? "Run ASF reading 2" : stage.action;
+    operatorAction.textContent = readyForRelease ? "Record planner release" : awaitingReassessment ? "Run Process reading 2" : stage.action;
     operatorAction.hidden = completed;
     operatorProof.hidden = !review || closureState !== "open";
     operatorAudio.hidden = stepIndex !== 3;
@@ -711,7 +711,7 @@ reset();
     }
 
     if (stepIndex === 5 && closureState === "approved") {
-      logEvidence("D6 · ASF reading 2 · 100 of 100 allocated. Material gap cleared. Next action: planner reviews the schedule and authorizes release.");
+      logEvidence("D6 · Process reading 2 · 100 of 100 allocated. Material gap cleared. Next action: planner reviews the schedule and authorizes release.");
       closureState = "reassessed";
       renderOperator({ focus: true });
       return;
