@@ -127,7 +127,7 @@
     var s = ' ' + String(q).toLowerCase().replace(/[’']/g, '').replace(/leanova opex( solutions)?/g, 'leanova') + ' ';
     if (/\b(?:my (?:symptoms?|diagnosis|prescription)|patient (?:details|records?|data|information)|medical advice|urgent care|medical emergency|(?:book|cancel|reschedule|confirm) (?:my |an? )?(?:hospital |clinic |doctors? )?appointment)\b/.test(s)
       && !/\b(?:receptionist|leanova (?:service|offer)|front desk)\b/.test(s)) return PUBLIC_SERVICE_FAQ.clinic;
-    if (/\breadiness (?:review|assessment|check)s?\b|\bone[-– ]week review\b/.test(s)) return PUBLIC_SERVICE_FAQ.readiness;
+    if (/\breadiness reviews?\b|\bone[-– ]week review\b/.test(s) || (/\breadiness (?:assessment|check)s?\b/.test(s) && /\b(?:ai|agents?|foundry)\b/.test(s))) return PUBLIC_SERVICE_FAQ.readiness;
     var diagnostic = /order[-– ]to[-– ]delivery|\bdiagnostic\b/.test(s);
     var discovery = /discovery call|(?:book|request|arrange|schedule) (?:a |an )?(?:call|meeting|consultation)/.test(s);
     var pricing = /\b(?:pricing|price|cost|fees?|quote|budget|ballpark|economics|margin|rate card)\b|how much/.test(s);

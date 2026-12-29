@@ -7,8 +7,15 @@ function stalled(s,extra={}){const req=http.request({host:'127.0.0.1',port:s.por
 const post=(s,value=body)=>request(s,{method:'POST',path:'/api/enquiries',value,id:randomUUID()});
 const settle=()=>new Promise(r=>setTimeout(r,50));
 
-test('incomplete bodies beyond the per-address in-flight cap get 429 before being read, and the slots are released',async()=>{
+test('with the hops off, stalled bodies behind one shared proxy address do not refuse the next visitor',async()=>{
  const m=model(),s=await server(m);const open=[];
+ try{for(let i=0;i<6;i++)open.push(stalled(s));await settle();assert.equal((await post(s)).status,202);}
+ finally{for(const req of open)req.destroy();await s.close()}
+});
+
+test('incomplete bodies beyond the per-address in-flight cap get 429 before being read, and the slots are released',async()=>{
+ const m=model(),srv=createPublicServer({contactNow:m.now,directConnection:m.connection({enabled:true}),trustProxyHops:1});await new Promise(r=>srv.listen(0,'127.0.0.1',r));
+ const s={port:srv.address().port,close:()=>{srv.closeAllConnections();return new Promise(r=>srv.close(r))}};const open=[];
  try{
   for(let i=0;i<4;i++)open.push(stalled(s));await settle();
   const extra=await post(s);assert.equal(extra.status,429,'a 5th concurrent body reader from one address must be refused');assert.equal(extra.json.error.code,'RATE_LIMITED');

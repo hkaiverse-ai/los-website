@@ -16,6 +16,10 @@ test('readiness review questions get the review itself, with working links',()=>
  }
  assert.match(page,/ id="review"/);assert.match(read('contact.js'),/h === 'review'/);
 });
+test('a readiness check that is not about an AI agent does not get the agent review',()=>{
+ const a=assistant();
+ for(const question of ['Can you do a lean readiness assessment for our factory?','Do you offer an inventory readiness check?'])assert.doesNotMatch(plain(a.answer(question))?.text??'',/agent readiness review/,question);
+});
 test('the answer and the knowledge line say only what the Foundry page says',()=>{
  const a=assistant(),line=a.knowledge.split('\n').filter(x=>x.startsWith('Agent readiness review'));assert.equal(line.length,1);
  for(const claim of ['<h3>Agent readiness review</h3>','<span class="tag">1 week</span><span class="tag">Fixed price</span><span class="tag">Read-only</span>','Fixed price, agreed in writing.','One agent reviewed against six checks','A written report in plain language','A fix plan with effort estimates','We change nothing.','Identity, tool access, audit, spend limits, evaluation and network.','<b>Walkthrough</b><p>We go through the findings with your team'])assert.ok(page.includes(claim),claim);

@@ -57,9 +57,10 @@ function contactReceiver({service,now,trustProxyHops=0}){
   const ip=createHash('sha256').update(salt).update(clientAddress(req,trustProxyHops)).digest('hex');const rate=rates.get(ip)??{count:0,until:time+WINDOW};
   const limited=r=>r.count>=8||globalCount>=60||rates.size>=4096;
   if(limited(rate))return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
-  // Bounded concurrent body readers (per address and overall) so unvalidated bodies cannot pile up buffers and timers.
+  // Bounded concurrent body readers so unvalidated bodies cannot pile up buffers and timers. The per-address cap applies
+  // only when the visitor's own address is known: behind a proxy with the hops off, everyone shares the proxy's address.
   const reading=readers.get(ip)??0;
-  if(reading>=READERS_PER_ADDRESS||readingTotal>=READERS_TOTAL)return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
+  if((trustProxyHops>0&&reading>=READERS_PER_ADDRESS)||readingTotal>=READERS_TOTAL)return fail(429,'RATE_LIMITED','Too many requests. Please wait or contact us by email.');
   readers.set(ip,reading+1);readingTotal++;
   let rawPayload,payload;try{rawPayload=await readContact(req);payload=contactPayload(rawPayload)}catch(e){return fail(e.message==='TOO_LARGE'?413:e.message==='TIMEOUT'?408:400,e.message==='TOO_LARGE'?'TOO_LARGE':e.message==='TIMEOUT'?'REQUEST_TIMEOUT':'INVALID_BODY','Check your entry and try again.');}
   finally{const left=(readers.get(ip)??1)-1;if(left>0)readers.set(ip,left);else readers.delete(ip);readingTotal--;}
