@@ -318,6 +318,8 @@ class GuardTests(unittest.TestCase):
         args = m.release_env_args(on)
         self.assertEqual(args.count('--set-env-vars'), 1)
         self.assertIn('ENQUIRY_EMAIL_CONNECTION=secretref:website-email-connection', args)
+        # start.mjs ignores email while Dynamics is on, so switching email on must switch Dynamics off.
+        self.assertIn('DIRECT_DYNAMICS_ENABLED=false', args)
         self.assertIn('ENQUIRY_TRUST_PROXY_HOPS=1', args)
         self.assertIn('SIGNIN_ENABLED=true', args)
         self.assertNotIn('must-never-appear', ' '.join(args))

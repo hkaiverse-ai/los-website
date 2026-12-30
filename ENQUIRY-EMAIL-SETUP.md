@@ -20,6 +20,10 @@ A web address still served by GitHub Pages cannot run the form, whatever these s
 point to a Container App first. Then send one real
 enquiry from the contact page and check that it arrives, including in spam.
 
+Each enquiry has one destination. Switching email on therefore also sets `DIRECT_DYNAMICS_ENABLED=false` on the
+app, because the server ignores email while Dynamics is enabled. Setting `WEBSITE_ENQUIRY_EMAIL` to `false` later
+does not switch Dynamics back on; do that separately once its connection works.
+
 ## Limits
 
 - Repeat protection for the same request is kept in memory, so a restart between two tries could send it twice.

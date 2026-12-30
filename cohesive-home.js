@@ -40,23 +40,6 @@ root.addEventListener('click',function(event){var cat=event.target.closest('[dat
 root.addEventListener('change',function(event){if(event.target.name==='preferred-supplier'){supplier=event.target.value;decision=false;render();root.querySelector('input[value="'+supplier+'"]').focus();}});render();revealSharedView(addressEntry());
 })();
 
-/* Keep the existing launchers in the receptionist section on phones. */
-(function () {
-  const slot = document.querySelector('[data-home-assistant-dock]');
-  if (!slot) return;
-  function placeDock() {
-    const dock = document.body.querySelector(':scope > .la-dock');
-    if (!dock) return false;
-    slot.appendChild(dock);
-    return true;
-  }
-  if (placeDock()) return;
-  const observer = new MutationObserver(() => {
-    if (placeDock()) observer.disconnect();
-  });
-  observer.observe(document.body, { childList: true });
-})();
-
 /* Retain only recognised source labels through the distributor and enquiry path. */
 (function () {
   const source = new URLSearchParams(location.search).get('utm_source')?.toLowerCase();
