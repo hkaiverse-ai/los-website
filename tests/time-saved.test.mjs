@@ -13,19 +13,20 @@ test('results section shows undated engineering totals, labels projections and c
  assert.match(section,/<details class="ch-method"><summary>How we counted<\/summary>/);
  assert.match(read('cohesive-home.css'),/\.ch-stats\{grid-template-columns:repeat\(4,minmax\(0,1fr\)\)\}/);
 });
-test('homepage leads with the improvement loop and presents voice AI as one of four automation services',()=>{
- const home=read('index.html');
- assert.ok(home.indexOf('id="asf-loop"')>home.indexOf('id="ch-heading"')&&home.indexOf('id="asf-loop"')<home.indexOf('id="how-we-help"'));
+test('homepage names each service once, in three groups, then shows the improvement loop',()=>{
+ const home=read('index.html'),groups=home.match(/<div class="ch-groups">([\s\S]*?)<\/div>/)[1],links=[...groups.matchAll(/href="([^"]+)"/g)].map(m=>m[1]);
+ assert.ok(home.indexOf('id="how-we-help"')<home.indexOf('id="asf-loop"')&&home.indexOf('id="asf-loop"')<home.indexOf('id="products"'));
  for(const stage of ['Observe','Decide','Execute','Feedback','Learn','Adapt'])assert.ok(home.includes('<li><strong>'+stage+'</strong>'),stage);
- const grid=home.match(/<div class="ch-ai-grid">([\s\S]*?)<\/div>/)[1];
- assert.equal((grid.match(/<a /g)||[]).length,4);assert.match(grid,/id="ai-receptionist"[^>]*><strong>Voice AI/);
- assert.match(home,/We agree each connection with you and test it before it goes live/);assert.match(home,/<h2 id="ch-how-heading">Infinite problems\. One solution\.<\/h2>/);assert.equal((home.match(/<nav class="ch-problems"[\s\S]*?<\/nav>/)[0].match(/<a /g)||[]).length,8);
+ assert.equal((groups.match(/<article>/g)||[]).length,3);assert.equal(new Set(links).size,links.length,'no service is listed twice');
+ for(const href of links)if(href!=='services.html#software')assert.equal(home.split('href="'+href+'"').length-1,1,href+' is linked once on the homepage');
+ for(const gone of ['ch-bar','ch-problems','ch-ai-grid','ch-quick-paths','hr-library'])assert.ok(!home.includes('class="'+gone+'"'),gone);
+ assert.match(home,/We agree each connection with you and test it before it goes live/);
 });
 test('three products are marketed with a working next step, and sign-in is offered only where it is live',()=>{
  const home=read('index.html'),start=home.indexOf('id="products"'),section=home.slice(start,home.indexOf('</section>',start));
  assert.equal((section.match(/<article /g)||[]).length,3);
  for(const href of ['sales.html','inventory.html'])assert.ok(section.includes('href="'+href+'"'),href);
- assert.deepEqual([...section.matchAll(/href="(https:[^"]+)"/g)].map(m=>m[1]),['https://aireceptionist.leanovaopexsolutions.com/login']);
+ assert.deepEqual([...section.matchAll(/href="(https:[^"]+)"/g)].map(m=>m[1]),['https://aireceptionist.leanovaopexsolutions.com/login','https://aireceptionist.leanovaopexsolutions.com/']);
  assert.equal((section.match(/Customer sign-in opens later/g)||[]).length,2);
 });
 test('this site has no open sign-up: only the receptionist is early access, and sales and stock take interest through the enquiry form',()=>{
@@ -35,15 +36,13 @@ test('this site has no open sign-up: only the receptionist is early access, and 
  assert.match(section,/<span class="tag">Early access<\/span><h3>AI receptionist/);assert.match(services,/Early access = ask us, and we set it up and test it with you first\./);
  const route=read('enquiry-route.js'),form=read('contact.js');for(const topic of ['sales','inventory','voice']){assert.match(route,new RegExp("'"+topic+"'"));assert.match(form,new RegExp('\\b'+topic+': \\['));}
 });
-test('proof names both as Leanova’s own, keeps hours as estimates and shows the sum',()=>{
- const home=read('index.html'),start=home.indexOf('id="proof"'),s=home.slice(start,home.indexOf('</section>',start));
- assert.match(s,/A Leanova venture<\/span><h3>HKAIVERSE/);assert.match(s,/A Leanova product<\/span><h3>AI receptionist/);
- assert.equal((s.match(/~\d+ h<\/strong>/g)||[]).length,(s.match(/<small>Estimate:/g)||[]).length);
- assert.doesNotMatch(s,/\bclients?\b|proven hours|measured|ASF/i);assert.match(home,/1,400 releases &times; an assumed 30 minutes/);
+test('HKAIVERSE is named once as a Leanova venture, with no unexplained hours',()=>{
+ const home=read('index.html');
+ assert.match(home,/A Leanova venture<\/span><h3>HKAIVERSE/);assert.equal((home.match(/<h3>HKAIVERSE<\/h3>/g)||[]).length,1);
+ assert.equal((home.match(/<h3>AI receptionist<\/h3>/g)||[]).length,1);assert.doesNotMatch(home,/~700 h|proven hours/);
 });
-test('the homepage shows AI automation and software products early, and separates custom work from products',()=>{
- const home=read('index.html'),bar=home.match(/<nav class="ch-bar"[\s\S]*?<\/nav>/)[0];
- assert.equal((bar.match(/<a /g)||[]).length,8);assert.match(bar,/href="services\.html#automation"><strong>AI &amp; business automation/);assert.match(bar,/href="#products"><strong>Software products \(SaaS\)/);
- assert.ok(home.indexOf('id="ai-services"')<home.indexOf('id="time-saved"'));assert.ok(home.indexOf('data-home-assistant-dock')<home.indexOf('class="ch-bar"'));
+test('the homepage shows software products before results, and separates custom work from products',()=>{
+ const home=read('index.html');
+ assert.ok(home.indexOf('data-home-assistant-dock')<home.indexOf('class="ch-groups"'));assert.ok(home.indexOf('id="products"')<home.indexOf('id="time-saved"'));
  assert.match(home,/Need something made only for you\? See <a class="link" href="services\.html#software">custom software/);
 });
