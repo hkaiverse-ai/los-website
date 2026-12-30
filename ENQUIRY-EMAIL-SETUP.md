@@ -14,7 +14,10 @@ GitHub > Settings > Secrets and variables > Actions:
 | `WEBSITE_EMAIL_SENDER` | variable | Verified sender address of its email domain, for example `donotreply@...` |
 | `WEBSITE_ENQUIRY_EMAIL` | variable | `true` (or `false` to switch off) |
 
-The next deployment stores the secret in the Container App and switches the form on. Then send one real
+The next deployment of each website app (`azure-deploy.yml` for sales, inventory and store;
+`central-deploy.yml` for the main website) stores the secret in that Container App and switches the form on.
+A web address still served by GitHub Pages cannot run the form, whatever these settings say: its domain must
+point to a Container App first. Then send one real
 enquiry from the contact page and check that it arrives, including in spam.
 
 ## Limits
