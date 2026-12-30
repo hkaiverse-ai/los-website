@@ -17,6 +17,10 @@ GitHub > Settings > Secrets and variables > Actions:
 The next deployment stores the secret in the Container App and switches the form on. Then send one real
 enquiry from the contact page and check that it arrives, including in spam.
 
+Each enquiry has one destination. Switching email on therefore also sets `DIRECT_DYNAMICS_ENABLED=false` on the
+app, because the server ignores email while Dynamics is enabled. Setting `WEBSITE_ENQUIRY_EMAIL` to `false` later
+does not switch Dynamics back on; do that separately once its connection works.
+
 ## Limits
 
 - Repeat protection for the same request is kept in memory, so a restart between two tries could send it twice.
