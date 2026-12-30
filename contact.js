@@ -107,7 +107,7 @@
   var onlineAvailable=null,lastSubmission=null;
   var resultHeading=$('result').querySelector('h3'),resultCopy=$('result').querySelector('p');
   resultHeading.textContent='Thank you. We have your enquiry.';
-  resultCopy.textContent='Your enquiry has been received. Keep the reference below in case you need to ask about it. For anything urgent, WhatsApp or call +91 94918 87419.';
+  resultCopy.textContent='Your enquiry has been received. Keep the reference below in case you need to ask about it. For anything urgent, WhatsApp or call +91 93466 95118.';
   var reference=document.createElement('p');reference.id='enquiry-reference';$('result').insertBefore(reference,$('again'));
   function readiness(available) {
     onlineAvailable = available === true;
@@ -262,7 +262,7 @@
       var timedOut = err && err.name === 'AbortError';
       sendError((timedOut
         ? 'Acceptance could not be confirmed. Your details are still here. Retry the same request, or email info@leanovaopexsolutions.com.'
-        : 'We could not confirm acceptance. Your details are still here. Retry, email info@leanovaopexsolutions.com or call +91 94918 87419.')+' Request reference: '+requestId);
+        : 'We could not confirm acceptance. Your details are still here. Retry, email info@leanovaopexsolutions.com or call +91 93466 95118.')+' Request reference: '+requestId);
     }).then(function () {
       clearTimeout(timer);
       sending = false; btn.disabled = onlineAvailable!==true; btn.textContent = btnLabel[mode];
