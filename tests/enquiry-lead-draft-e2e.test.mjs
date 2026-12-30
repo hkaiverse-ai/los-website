@@ -90,6 +90,10 @@ test('with email on, form submit sends one email to the Leanova inbox and the vi
   assert.doesNotMatch(site.output,/visitor@example\.com|555-0100|Test Visitor|a2V5/,'logs carry no visitor details or key');
  }finally{await site.stop();azure.closeAllConnections();await new Promise(r=>azure.close(r));}
 });
+test('email stays off while Dynamics is still enabled, so a release must switch Dynamics off',async()=>{
+ const site=await startSite({DIRECT_DYNAMICS_ENABLED:'true',ENQUIRY_EMAIL_ENABLED:'true',ENQUIRY_EMAIL_SENDER:'donotreply@example.com',ENQUIRY_EMAIL_CONNECTION:'endpoint=http://127.0.0.1:9/;accesskey=a2V5'});
+ try{assert.equal((await(await call(site.port,'/api/enquiries/status')).json()).available,false);assert.match(site.output,/Enquiry email ignored because the Dynamics connector is enabled/);}finally{await site.stop();}
+});
 test('email switched on without usable settings leaves the form honestly unavailable',async()=>{
  const site=await startSite({ENQUIRY_EMAIL_ENABLED:'true'});
  try{assert.deepEqual(await(await call(site.port,'/api/enquiries/status')).json(),{available:false,manualEmail:'info@leanovaopexsolutions.com'});assert.match(site.output,/Enquiry email settings are not usable/);}finally{await site.stop();}

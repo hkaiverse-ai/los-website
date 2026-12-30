@@ -341,6 +341,8 @@ def enquiry_env_args(env: dict[str, str] | None = None) -> list[str]:
     """Website enquiry email settings for the new revision (see enquiry-email-sink.mjs).
 
     WEBSITE_ENQUIRY_EMAIL=true switches it on, =false switches it off, unset leaves the app as it is.
+    An enquiry has one destination and start.mjs ignores email while Dynamics is enabled, so switching email
+    on also switches Dynamics off. Switching email off does not switch Dynamics back on.
     The connection string is never passed here, only its secretref: name.
     """
     env = os.environ if env is None else env
@@ -354,7 +356,8 @@ def enquiry_env_args(env: dict[str, str] | None = None) -> list[str]:
         raise Held("Unexpected enquiry email sender")
     # One trusted proxy: the Container Apps ingress. Each visitor then has their own rate limit.
     return ["--set-env-vars", "ENQUIRY_EMAIL_ENABLED=true", "ENQUIRY_EMAIL_SENDER=" + sender,
-            "ENQUIRY_EMAIL_CONNECTION=secretref:website-email-connection", "ENQUIRY_TRUST_PROXY_HOPS=1"]
+            "ENQUIRY_EMAIL_CONNECTION=secretref:website-email-connection", "ENQUIRY_TRUST_PROXY_HOPS=1",
+            "DIRECT_DYNAMICS_ENABLED=false"]
 
 
 def release_env_args(env: dict[str, str] | None = None) -> list[str]:
