@@ -22,7 +22,7 @@ test('homepage names each service once, in three groups, then shows the improvem
  for(const gone of ['ch-bar','ch-problems','ch-ai-grid','ch-quick-paths','hr-library'])assert.ok(!home.includes('class="'+gone+'"'),gone);
  assert.match(home,/We agree each connection with you and test it before it goes live/);
 });
-test('three products are marketed with a working next step, and sign-in is offered only where it is live',()=>{
+test('three services can be tried, each with a working next step, and sign-in is offered only where it is live',()=>{
  const home=read('index.html'),start=home.indexOf('id="products"'),section=home.slice(start,home.indexOf('</section>',start));
  assert.equal((section.match(/<article /g)||[]).length,3);
  for(const href of ['sales.html','inventory.html'])assert.ok(section.includes('href="'+href+'"'),href);
@@ -41,8 +41,9 @@ test('HKAIVERSE is named once as a Leanova venture, with no unexplained hours',(
  assert.match(home,/A Leanova venture<\/span><h3>HKAIVERSE/);assert.equal((home.match(/<h3>HKAIVERSE<\/h3>/g)||[]).length,1);
  assert.equal((home.match(/<h3>AI receptionist<\/h3>/g)||[]).length,1);assert.doesNotMatch(home,/~700 h|proven hours/);
 });
-test('the homepage shows software products before results, and separates custom work from products',()=>{
+test('the homepage presents services, not products, and shows them before results',()=>{
  const home=read('index.html');
- assert.ok(home.indexOf('data-home-assistant-dock')<home.indexOf('class="ch-groups"'));assert.ok(home.indexOf('id="products"')<home.indexOf('id="time-saved"'));
+ assert.ok(home.indexOf('id="products"')<home.indexOf('id="time-saved"'));
+ for(const page of [home,read('services.html')])assert.doesNotMatch(page.replace(/<script[\s\S]*?<\/script>|<[^>]+>/g,' '),/\b(?:our|software) products?\b|SaaS/i);
  assert.match(home,/Need something made only for you\? See <a class="link" href="services\.html#software">custom software/);
 });

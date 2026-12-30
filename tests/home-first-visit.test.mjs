@@ -16,15 +16,12 @@ test('first-visit links work without the catalogue script or a sign-in', () => {
   assert.match(home, /<article class="ch-product" id="ai-receptionist">/);
 });
 
-test('homepage supplies a non-floating phone launcher and keeps the same image and app', () => {
+test('homepage leaves the launchers in the corner and keeps the same image and app', () => {
   assert.match(home, /class="ch-home"/);
   assert.match(home, /infinity-process-hero-charcoal-v1\.webp/);
   assert.match(home, /href="https:\/\/aireceptionist\.leanovaopexsolutions\.com\/"/);
-  assert.match(home, /<div data-home-assistant-dock><\/div>/);
-  assert.match(read('cohesive-home.js'), /slot\.appendChild\(dock\)/);
-  const css = read('cohesive-home.css');
-  assert.match(css, /\.ch-home \.ch-image-frame img\{[^}]*object-fit:contain/);
-  assert.match(css, /\[data-home-assistant-dock\] \.la-dock\{position:static/);
+  assert.doesNotMatch(home + read('cohesive-home.js') + read('cohesive-home.css'), /data-home-assistant-dock/);
+  assert.match(read('cohesive-home.css'), /\.ch-home \.ch-image-frame img\{[^}]*object-fit:contain/);
 });
 
 test('walkthrough keeps only recognised campaign source and a safe same-origin destination', () => {

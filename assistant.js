@@ -211,14 +211,6 @@
     '<footer class="la-foot"><a href="' + project + '">Request a discovery call <span aria-hidden="true">&rarr;</span></a><a href="tel:' + TEL + '">Call the team</a></footer>'
   ].join('');
   document.body.append(dock, panel);
-  /* On narrower screens the launchers sit under the page heading instead of floating over content. The homepage has its own place for them. */
-  var dockSlot = document.querySelector && !document.querySelector('[data-home-assistant-dock]') && (document.querySelector('main .page-hero .wrap') || document.querySelector('main .wrap') || document.querySelector('main'));
-  if (dockSlot && window.matchMedia) {
-    var narrow = window.matchMedia('(max-width: 1500px)');
-    var placeDock = function () { var to = narrow.matches ? dockSlot : document.body; if (dock.parentNode !== to) to.appendChild(dock); };
-    placeDock();
-    if (narrow.addEventListener) narrow.addEventListener('change', placeDock);
-  }
 
   var $ = function (id) { return document.getElementById(id); };
   var log = $('la-log'), form = $('la-form'), inp = $('la-in'), send = $('la-send');

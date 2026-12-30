@@ -33,7 +33,6 @@
   .ch-home .ch-image-frame img{height:100%;max-height:none;object-fit:contain;object-position:center}
   .ch-home .ch-catalogue[id]{scroll-margin-top:84px}
   .ch-quick-paths{grid-template-columns:1fr;gap:8px}
-  body.ch-home{padding-bottom:0}
 }
 
 @media(min-width:701px) and (max-width:1100px){.ch-quick-paths{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -74,14 +73,12 @@
 .ch-service-four a{align-content:start}
 .ch-saved{color:var(--body);margin:-4px 0 16px;max-width:68ch}
 .ch-products{padding-block:clamp(56px,6vw,80px);border-top:1px solid var(--line)}.ch-product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:28px}.ch-product{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:22px}.ch-product h3{font-size:22px;margin:0}.ch-product p{color:var(--body);margin:0}.ch-product ul{margin:0;padding-left:18px;color:var(--body);font-size:15px;line-height:1.8}.ch-product-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin-top:auto;padding-top:8px}.ch-product-actions .link{min-height:44px;display:inline-flex;align-items:center}.ch-product small{color:var(--muted);font-size:13px}@media(max-width:900px){.ch-product-grid{grid-template-columns:1fr}}
-@media(max-width:1500px){
-  body.ch-home{padding-bottom:0}
-  .ch-home [data-home-assistant-dock] .la-dock{position:static;display:flex;flex-direction:row;flex-wrap:wrap;align-items:stretch;width:auto;gap:8px;margin-top:14px}
-  .ch-home [data-home-assistant-dock] .la-dock .la-launch{flex:0 1 auto;justify-content:center;width:auto;max-width:none;min-height:44px;padding:8px 10px;gap:7px}
-  .ch-home [data-home-assistant-dock] .la-dock .la-launch>span{position:static;width:auto;height:auto;padding:0;margin:0;overflow:visible;clip:auto;white-space:normal}
-}
 /* Services once, in three groups, with one line each for what sits inside. */
 .ch-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ch-groups article{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:22px}.ch-groups h3{font-size:20px;line-height:1.35;margin:0 0 8px}.ch-groups h3 a{color:var(--gold-2);text-decoration:none}.ch-groups h3 a:hover{text-decoration:underline;text-underline-offset:4px}.ch-groups p{margin:0 0 12px;color:var(--body);font-size:15px;line-height:1.6}.ch-groups ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}.ch-groups li a{display:flex;align-items:center;min-height:44px;border-bottom:1px solid var(--line);color:var(--text);font-size:15px;text-decoration:none}.ch-groups li:last-child a{border-bottom:0}.ch-groups li a:hover{color:var(--gold-2);text-decoration:underline;text-underline-offset:4px}.ch-product{scroll-margin-top:128px}
 .ch-catalogue-detail{border-bottom:0;padding-bottom:0}
 .ch-venture{display:flex;align-items:center;justify-content:space-between;gap:24px;margin-top:18px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:22px;scroll-margin-top:128px}.ch-venture h3{font-size:20px;margin:10px 0 6px}.ch-venture p{margin:0;color:var(--body);max-width:62ch}.ch-venture-links{display:grid;flex:none}.ch-venture-links a{display:inline-flex;align-items:center;min-height:44px}
 @media(max-width:900px){.ch-groups{grid-template-columns:1fr}.ch-venture{display:block}.ch-venture-links{margin-top:10px}}
+.ch-why{list-style:none;margin:28px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.ch-why li{border-top:2px solid var(--gold);padding-top:14px}.ch-why strong{display:block;font-size:16px;color:var(--text);margin-bottom:6px}.ch-why span{font-size:14px;line-height:1.55;color:var(--body)}
+.ch-expertise .ch-industries{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px;margin-top:26px}.ch-industries b{font-size:14px;color:var(--muted);font-weight:500}.ch-industries a{display:inline-flex;align-items:center;min-height:44px;color:var(--gold-2);font-size:15px}
+.svc-folds{margin-top:26px}.svc-folds ul{padding:6px 16px 14px}
+@media(max-width:900px){.ch-why{grid-template-columns:1fr 1fr}}@media(max-width:480px){.ch-why{grid-template-columns:1fr}}
