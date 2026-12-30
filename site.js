@@ -1,6 +1,6 @@
 (function () {
   var EMAIL = 'info@leanovaopexsolutions.com';
-  var PHONE = '+91 94918 87419', TEL = '+919491887419';
+  var PHONE = '+91 93466 95118', TEL = '+919346695118';
   var LI = 'https://www.linkedin.com/company/leanova-opex-solutions-pvt-ltd/';
   var IG = 'https://www.instagram.com/leanovaopex/';
 
@@ -375,6 +375,6 @@
   assistantCss.href = 'assistant.css?v=6';
   document.head.appendChild(assistantCss);
   var assistant = document.createElement('script');
-  assistant.src = 'assistant.js?v=15';
+  assistant.src = 'assistant.js?v=16';
   document.body.appendChild(assistant);
 })();

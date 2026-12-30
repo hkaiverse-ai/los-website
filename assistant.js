@@ -9,7 +9,7 @@
   if (document.getElementById('la-assistant')) return;
   var ELEVENLABS_AGENT_ID = window.LEANOVA_ELEVENLABS_AGENT_ID || 'agent_2101m7hfh7t6e97r6zyc4t2p9x8v';
 
-  var PHONE = '+91 94918 87419', TEL = '+919491887419';
+  var PHONE = '+91 93466 95118', TEL = '+919346695118';
   var EMAIL = 'info@leanovaopexsolutions.com';
   var ICONS = {
     chat: '<path d="M4 5h16v11H9l-5 4V5z"/><path d="M8 9h8M8 12h5"/>',
