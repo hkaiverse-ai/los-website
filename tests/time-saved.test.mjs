@@ -26,7 +26,7 @@ test('three services can be tried, each with a working next step, and sign-in is
  const home=read('index.html'),start=home.indexOf('id="products"'),section=home.slice(start,home.indexOf('</section>',start));
  assert.equal((section.match(/<article /g)||[]).length,3);
  for(const href of ['sales.html','inventory.html'])assert.ok(section.includes('href="'+href+'"'),href);
- assert.deepEqual([...section.matchAll(/href="(https:[^"]+)"/g)].map(m=>m[1]),['https://aireceptionist.leanovaopexsolutions.com/login','https://aireceptionist.leanovaopexsolutions.com/']);
+ assert.deepEqual([...section.matchAll(/href="(https:[^"]+)"/g)].map(m=>m[1]),['https://voice.leanovaopexsolutions.com/login','https://voice.leanovaopexsolutions.com/']);
  assert.equal((section.match(/Customer sign-in opens later/g)||[]).length,2);
 });
 test('this site has no open sign-up: only the receptionist is early access, and sales and stock take interest through the enquiry form',()=>{
