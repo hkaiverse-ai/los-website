@@ -37,5 +37,5 @@ test('neighbouring questions keep their existing answers',()=>{
 });
 test('returning visitors get the new assistant: both cached scripts carry new versions',()=>{
  assert.match(read('site.js'),/assistant\.src = 'assistant\.js\?v=16'/);
- for(const name of Object.keys(JSON.parse(read('public-manifest.json'))).filter(n=>n.endsWith('.html')))for(const [,version] of read(name).matchAll(/site\.js\?v=(\d+)/g))assert.equal(version,'53',name);
+ for(const name of Object.keys(JSON.parse(read('public-manifest.json'))).filter(n=>n.endsWith('.html')))for(const [,version] of read(name).matchAll(/site\.js\?v=(\d+)/g))assert.equal(version,'54',name);
 });

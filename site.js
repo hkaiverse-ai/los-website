@@ -51,7 +51,7 @@
   var main = document.getElementById('main');
   var page = main ? main.getAttribute('data-page') : '';
   /* Leanova Voice has its own Azure Container Apps hostname. */
-  var VOICE = 'https://aireceptionist.leanovaopexsolutions.com/';
+  var VOICE = 'https://voice.leanovaopexsolutions.com/';
   /* Three groups, and each destination appears once. */
   var NAV = [
     {label:'Services', links:[['services','services.html','All services'],['operations','services.html#operations','Process improvement'],['automation','services.html#automation','AI & business automation'],['agents','ai-agents-microsoft-foundry.html','AI agents for business'],['software','services.html#software','Business software development'],['cloud','services.html#cloud','Enterprise cloud hosting'],['infrastructure','services.html#infrastructure','Infrastructure support'],['launch','services.html#launch','App launch for AI-built apps'],['website','services.html#website','Websites']]},
