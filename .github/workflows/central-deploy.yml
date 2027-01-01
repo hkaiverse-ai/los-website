@@ -69,14 +69,32 @@ jobs:
           image="$(docker inspect --format '{{index .RepoDigests 0}}' "$tag")"
           [[ "$image" =~ ^$REGISTRY\.azurecr\.io/leanova-website@sha256:[0-9a-f]{64}$ ]]
           echo "image=$image" >> "$GITHUB_OUTPUT"
+      # Website enquiries by email, with the same settings as azure-deploy.yml (ENQUIRY-EMAIL-SETUP.md).
+      # Off unless WEBSITE_ENQUIRY_EMAIL is "true". The connection string goes only into a Container App secret.
+      - name: Store the enquiry email secret in the Container App
+        if: vars.WEBSITE_ENQUIRY_EMAIL == 'true'
+        shell: bash
+        env:
+          EMAIL_CONNECTION: ${{ secrets.WEBSITE_EMAIL_CONNECTION }}
+        run: |
+          set -euo pipefail
+          [[ "$EMAIL_CONNECTION" == *endpoint=https://*accesskey=* ]]
+          az containerapp secret set --name "$APP" --resource-group "$GROUP" \
+            --secrets "website-email-connection=$EMAIL_CONNECTION" --only-show-errors --output none
       - name: Deploy and check the new revision
         shell: bash
         env:
           IMAGE: ${{ steps.image.outputs.image }}
+          WEBSITE_ENQUIRY_EMAIL: ${{ vars.WEBSITE_ENQUIRY_EMAIL }}
+          WEBSITE_EMAIL_SENDER: ${{ vars.WEBSITE_EMAIL_SENDER }}
         run: |
           set -euo pipefail
           show() { az containerapp show --name "$APP" --resource-group "$GROUP" --query "$1" --output tsv; }
-          az containerapp update --name "$APP" --resource-group "$GROUP" --image "$IMAGE" --only-show-errors --output none
+          # Checked email settings, one per line; empty when the switch is unset, which leaves the app as it is.
+          settings="$(PYTHONPATH=scripts python3 -c 'import aca_website_release as r; print("\n".join(r.enquiry_env_args()))')"
+          args=()
+          if [ -n "$settings" ]; then mapfile -t args <<< "$settings"; fi
+          az containerapp update --name "$APP" --resource-group "$GROUP" --image "$IMAGE" "${args[@]}" --only-show-errors --output none
           for attempt in $(seq 1 30); do
             latest="$(show properties.latestRevisionName)"
             ready="$(show properties.latestReadyRevisionName)"
