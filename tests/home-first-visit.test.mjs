@@ -19,7 +19,7 @@ test('first-visit links work without the catalogue script or a sign-in', () => {
 test('homepage leaves the launchers in the corner and keeps the same image and app', () => {
   assert.match(home, /class="ch-home"/);
   assert.match(home, /infinity-process-hero-charcoal-v1\.webp/);
-  assert.match(home, /href="https:\/\/voice\.leanovaopexsolutions\.com\/"/);
+  assert.match(home, /href="https:\/\/aireceptionist\.leanovaopexsolutions\.com\/"/);
   assert.doesNotMatch(home + read('cohesive-home.js') + read('cohesive-home.css'), /data-home-assistant-dock/);
   assert.match(read('cohesive-home.css'), /\.ch-home \.ch-image-frame img\{[^}]*object-fit:contain/);
 });
